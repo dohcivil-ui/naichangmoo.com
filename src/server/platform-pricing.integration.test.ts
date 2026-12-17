@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PRICE_KEYS, seededPriceBook, validatePriceBook, type PriceBook } from "@/lib/pricing";
+import { shiftDays, todayIsoBangkok } from "@/lib/thai-date";
 
 /**
  * IP-085 / ADR 0027. ราคาของแพลตฟอร์มกับฐานข้อมูลจริง
@@ -175,5 +176,194 @@ describe.skipIf(!enabled)("ราคาของแพลตฟอร์ม แ�
       .execute(sql`INSERT INTO platform_prices (id, key, amount_baht) VALUES (${`${RUN}_dup`}, 'day_pass', 49)`)
       .then(() => null, (error: unknown) => pgCode(error));
     expect(duplicate).toBe("23505");
+  });
+});
+
+const PROMO_ACTOR = { id: `${RUN}_promo`, email: `${RUN}_promo@example.invalid`, name: "ผู้ทดสอบช่วงลดราคา" };
+
+describe.skipIf(!enabled)("ช่วงลดราคา แตะฐานข้อมูลจริง", () => {
+  let db: ReturnType<typeof import("@/db").getDb>;
+  let schema: typeof import("@/db/schema");
+  let mod: typeof import("@/server/platform-pricing");
+
+  // วันในอนาคตทั้งหมด นับจากวันนี้ตามเวลาไทย เทสต์จึงไม่เน่าตามปฏิทิน
+  const today = todayIsoBangkok();
+  const day = (offset: number) => shiftDays(today, offset);
+  const midnight = (offset: number) => new Date(`${day(offset)}T00:00:00+07:00`);
+
+  const base = { label: "ทดสอบช่วงลด", reason: "ทดสอบช่วงลดราคา", actorId: PROMO_ACTOR.id };
+
+  async function cleanup() {
+    await db.delete(schema.auditEvents).where(eq(schema.auditEvents.actorId, PROMO_ACTOR.id));
+    await db.delete(schema.platformPricePromotions).where(eq(schema.platformPricePromotions.createdBy, PROMO_ACTOR.id));
+    await db.delete(schema.users).where(eq(schema.users.id, PROMO_ACTOR.id));
+  }
+
+  beforeAll(async () => {
+    db = (await import("@/db")).getDb();
+    schema = await import("@/db/schema");
+    mod = await import("@/server/platform-pricing");
+    await db.insert(schema.users).values(PROMO_ACTOR);
+  });
+
+  afterAll(async () => {
+    if (db) await cleanup();
+  });
+
+  let promotionA = "";
+
+  it("has the exclusion constraint in the database, not only in the application", async () => {
+    const rows = await db.execute(sql`SELECT 1 FROM pg_constraint WHERE conname = 'platform_price_promotions_no_overlap'`);
+    expect(rows.rows).toHaveLength(1);
+  });
+
+  it("creates a promotion and records it", async () => {
+    const created = await mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 8900, startsOn: day(10), endsOn: day(12) });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    promotionA = created.id;
+
+    const [row] = await db
+      .select({ startsAt: schema.platformPricePromotions.startsAt, endsAt: schema.platformPricePromotions.endsAt })
+      .from(schema.platformPricePromotions)
+      .where(eq(schema.platformPricePromotions.id, promotionA));
+    expect(row).toEqual({ startsAt: midnight(10), endsAt: midnight(13) });
+
+    const [event] = await db
+      .select({ eventType: schema.auditEvents.eventType, actorId: schema.auditEvents.actorId, metadata: schema.auditEvents.metadata })
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.resourceId, promotionA));
+    expect(event).toMatchObject({
+      eventType: "price_promotion.created_by_administrator",
+      actorId: PROMO_ACTOR.id,
+      metadata: {
+        reason: "ทดสอบช่วงลดราคา",
+        before: null,
+        after: { target: "vip_yearly", promoPriceBaht: 8900 },
+        standardPriceBaht: 10440
+      }
+    });
+  });
+
+  it("refuses an overlapping window on the same item", async () => {
+    await expect(
+      mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 9000, startsOn: day(12), endsOn: day(14) })
+    ).resolves.toEqual({ ok: false, reason: "overlaps" });
+  });
+
+  it("accepts a window that starts the day after the last day of another", async () => {
+    const adjacent = await mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 9000, startsOn: day(13), endsOn: day(14) });
+    expect(adjacent.ok).toBe(true);
+  });
+
+  it("accepts the same window on a different item", async () => {
+    const monthly = await mod.createPromotion({ ...base, target: "vip_monthly", promoPriceBaht: 990, startsOn: day(10), endsOn: day(12) });
+    expect(monthly.ok).toBe(true);
+  });
+
+  it("refuses an overlap written straight to the database, past the application", async () => {
+    const code = await db
+      .execute(
+        sql`INSERT INTO platform_price_promotions (id, target, label, promo_price_baht, starts_at, ends_at, created_by)
+            VALUES (${`${RUN}_raw`}, 'vip_yearly', 'ทะลุแอป', 8000, ${midnight(11).toISOString()}, ${midnight(12).toISOString()}, ${PROMO_ACTOR.id})`
+      )
+      .then(() => null, (error: unknown) => pgCode(error));
+    expect(code).toBe("23P01");
+  });
+
+  it("refuses a window that does not end after it starts, at the database", async () => {
+    const code = await db
+      .execute(
+        sql`INSERT INTO platform_price_promotions (id, target, label, promo_price_baht, starts_at, ends_at, created_by)
+            VALUES (${`${RUN}_backwards`}, 'vip_monthly', 'ถอยหลัง', 900, ${midnight(41).toISOString()}, ${midnight(40).toISOString()}, ${PROMO_ACTOR.id})`
+      )
+      .then(() => null, (error: unknown) => pgCode(error));
+    expect(code).toBe("23514");
+  });
+
+  it("lets exactly one of two simultaneous overlapping promotions through", async () => {
+    const results = await Promise.all([
+      mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 9500, startsOn: day(30), endsOn: day(31) }),
+      mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 9400, startsOn: day(31), endsOn: day(32) })
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, reason: "overlaps" }]);
+  });
+
+  it("refuses a promotional price that is not below the standing price", async () => {
+    await expect(
+      mod.createPromotion({ ...base, target: "vip_monthly", promoPriceBaht: 1170, startsOn: day(50), endsOn: day(51) })
+    ).resolves.toEqual({ ok: false, reason: "not_below_price" });
+  });
+
+  it("refuses to drop a standing price to or below a promotion that has not ended", async () => {
+    await expect(
+      mod.setPrice({ key: "vip_yearly", amountBaht: 8900, reason: "ลองลดราคาปกติ", actorId: PROMO_ACTOR.id })
+    ).resolves.toEqual({ ok: false, reason: "promotion_not_below_price" });
+    const [row] = await db
+      .select({ amount: schema.platformPrices.amountBaht })
+      .from(schema.platformPrices)
+      .where(eq(schema.platformPrices.key, "vip_yearly"));
+    expect(row.amount).toBe(10440);
+  });
+
+  it("hands the public page only promotions that have not ended and are not cancelled", async () => {
+    const inside = new Date(midnight(11).getTime() + 3_600_000);
+    const during = await mod.readPriceBook(inside);
+    expect(during.ok).toBe(true);
+    if (!during.ok) return;
+    const ids = during.promotions.map((promotion) => promotion.id);
+    expect(ids).toContain(promotionA);
+
+    const after = await mod.readPriceBook(midnight(13));
+    expect(after.ok && after.promotions.map((promotion) => promotion.id)).not.toContain(promotionA);
+  });
+
+  it("cancels by stamping, refuses a second cancel, and frees the window", async () => {
+    await expect(mod.cancelPromotion({ id: promotionA, reason: "ตั้งผิดช่วง", actorId: PROMO_ACTOR.id })).resolves.toEqual({ ok: true });
+    await expect(mod.cancelPromotion({ id: promotionA, reason: "ตั้งผิดช่วง", actorId: PROMO_ACTOR.id })).resolves.toEqual({
+      ok: false,
+      reason: "already_cancelled"
+    });
+
+    const [row] = await db
+      .select({ cancelledAt: schema.platformPricePromotions.cancelledAt, cancelledBy: schema.platformPricePromotions.cancelledBy })
+      .from(schema.platformPricePromotions)
+      .where(eq(schema.platformPricePromotions.id, promotionA));
+    expect(row.cancelledAt).not.toBeNull();
+    expect(row.cancelledBy).toBe(PROMO_ACTOR.id);
+
+    const events = await db
+      .select({ eventType: schema.auditEvents.eventType, metadata: schema.auditEvents.metadata })
+      .from(schema.auditEvents)
+      .where(and(eq(schema.auditEvents.resourceId, promotionA), eq(schema.auditEvents.eventType, "price_promotion.cancelled_by_administrator")));
+    expect(events).toHaveLength(1);
+    expect(events[0].metadata).toMatchObject({ reason: "ตั้งผิดช่วง", before: { cancelledAt: null, promoPriceBaht: 8900 } });
+
+    const inside = new Date(midnight(11).getTime() + 3_600_000);
+    const during = await mod.readPriceBook(inside);
+    expect(during.ok && during.promotions.map((promotion) => promotion.id)).not.toContain(promotionA);
+
+    const again = await mod.createPromotion({ ...base, target: "vip_yearly", promoPriceBaht: 8900, startsOn: day(10), endsOn: day(12) });
+    expect(again.ok).toBe(true);
+  });
+
+  it("refuses to cancel a promotion that has already ended", async () => {
+    const created = await mod.createPromotion({ ...base, target: "vip_monthly", promoPriceBaht: 900, startsOn: day(60), endsOn: day(60) });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    await expect(
+      mod.cancelPromotion({ id: created.id, reason: "จบไปแล้ว", actorId: PROMO_ACTOR.id, now: midnight(61) })
+    ).resolves.toEqual({ ok: false, reason: "already_ended" });
+  });
+
+  it("lists current and past promotions for the back office", async () => {
+    const listed = await mod.readPromotionsForAdmin();
+    expect(listed.ok).toBe(true);
+    if (!listed.ok) return;
+    const current = listed.current.filter((promotion) => promotion.createdByEmail === PROMO_ACTOR.email);
+    expect(current.every((promotion) => promotion.status === "upcoming")).toBe(true);
+    expect(current.find((promotion) => promotion.lastDayIso === day(12) && promotion.target === "vip_yearly")).toBeDefined();
+    expect(listed.past.find((promotion) => promotion.id === promotionA)).toMatchObject({ status: "cancelled", cancelledByEmail: PROMO_ACTOR.email });
   });
 });

@@ -11,6 +11,8 @@ import {
   perDayBaht,
   pricingCapabilityRows,
   pricingTiers,
+  promotionStatus,
+  promotionWindow,
   restrictedAccessNote,
   seededPriceBook,
   taxBaseBaht,
@@ -173,6 +175,95 @@ describe("promotions expire on their own", () => {
     const notCheaper = { ...promotion, promoPriceBaht: 10440 };
     const yearly = vipPriceNow(book, [notCheaper], "yearly", new Date("2026-04-15T00:00:00.000Z"));
     expect(yearly).toEqual({ standard: 10440, promotion: null, payable: 10440 });
+  });
+});
+
+describe("a promotion window is whole Thai days", () => {
+  // 2026-12-17 12:00 เวลาไทย
+  const now = new Date("2026-12-17T05:00:00.000Z");
+
+  it("makes a one-day window exactly 24 hours, starting at midnight in Bangkok", () => {
+    const window = promotionWindow("2026-12-20", "2026-12-20", now);
+    expect(window).toEqual({
+      ok: true,
+      startsAt: new Date("2026-12-19T17:00:00.000Z"),
+      endsAt: new Date("2026-12-20T17:00:00.000Z")
+    });
+  });
+
+  it("counts the last day in full, ending at the next midnight in Bangkok", () => {
+    const window = promotionWindow("2026-12-17", "2026-12-31", now);
+    expect(window.ok && window.endsAt.toISOString()).toBe("2026-12-31T17:00:00.000Z");
+  });
+
+  it("refuses an end before the start", () => {
+    expect(promotionWindow("2026-12-20", "2026-12-19", now)).toEqual({ ok: false, reason: "invalid_window" });
+  });
+
+  it("refuses a start yesterday but allows today", () => {
+    expect(promotionWindow("2026-12-16", "2026-12-20", now)).toEqual({ ok: false, reason: "starts_in_past" });
+    expect(promotionWindow("2026-12-17", "2026-12-20", now).ok).toBe(true);
+  });
+
+  it("uses the Bangkok date for today, not the UTC date", () => {
+    // 2026-12-17 23:30 UTC is already 2026-12-18 in Bangkok
+    const lateNight = new Date("2026-12-17T23:30:00.000Z");
+    expect(promotionWindow("2026-12-17", "2026-12-20", lateNight)).toEqual({ ok: false, reason: "starts_in_past" });
+  });
+
+  it("allows 366 days and refuses 367", () => {
+    expect(promotionWindow("2027-01-01", "2028-01-01", now).ok).toBe(true);
+    expect(promotionWindow("2027-01-01", "2028-01-02", now)).toEqual({ ok: false, reason: "window_too_long" });
+  });
+
+  it.each([
+    ["garbage", "2026-12-20"],
+    ["2026-12-20", ""],
+    ["2027-02-30", "2027-03-01"],
+    ["20/12/2569", "2026-12-21"]
+  ])("refuses %s to %s as not a date", (startsOn, endsOn) => {
+    expect(promotionWindow(startsOn, endsOn, now)).toEqual({ ok: false, reason: "invalid_window" });
+  });
+});
+
+describe("a promotion's status is read from the clock", () => {
+  const window = { startsAtIso: "2026-12-19T17:00:00.000Z", endsAtIso: "2026-12-20T17:00:00.000Z", cancelledAtIso: null };
+
+  it("is upcoming before the start, active inside, ended at the end instant", () => {
+    expect(promotionStatus(window, new Date("2026-12-19T16:59:59.999Z"))).toBe("upcoming");
+    expect(promotionStatus(window, new Date("2026-12-19T17:00:00.000Z"))).toBe("active");
+    expect(promotionStatus(window, new Date("2026-12-20T16:59:59.999Z"))).toBe("active");
+    expect(promotionStatus(window, new Date("2026-12-20T17:00:00.000Z"))).toBe("ended");
+  });
+
+  it("is cancelled whatever the clock says once it has been cancelled", () => {
+    const cancelled = { ...window, cancelledAtIso: "2026-12-18T00:00:00.000Z" };
+    expect(promotionStatus(cancelled, new Date("2026-12-20T00:00:00.000Z"))).toBe("cancelled");
+  });
+});
+
+describe("the public page during a promotion", () => {
+  const yearlyPromotion: PricePromotion = {
+    id: "promo-test",
+    label: "ทดสอบ",
+    target: "vip_yearly",
+    promoPriceBaht: 8900,
+    startsAtIso: "2026-12-16T17:00:00.000Z",
+    endsAtIso: "2026-12-18T17:00:00.000Z"
+  };
+
+  it("quotes the promotional price and its own per-day figure, keeps the saving on standing prices", () => {
+    const view = buildPricingView(seededPriceBook, [yearlyPromotion], NOW);
+    expect(view.vip.yearly).toEqual({ standard: 10440, promotion: yearlyPromotion, payable: 8900, perDay: 8900 / 365 });
+    expect(formatBaht(view.vip.yearly.perDay, 2)).toBe("24.38");
+    expect(view.saving.baht).toBe(3600);
+    expect(view.vip.monthly).toEqual({ standard: 1170, promotion: null, payable: 1170, perDay: 39 });
+  });
+
+  it("goes back to the standing price once the window has passed", () => {
+    const view = buildPricingView(seededPriceBook, [yearlyPromotion], new Date("2026-12-18T17:00:00.000Z"));
+    expect(view.vip.yearly.payable).toBe(10440);
+    expect(view.vip.yearly.promotion).toBeNull();
   });
 });
 

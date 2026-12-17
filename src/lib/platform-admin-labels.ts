@@ -33,5 +33,7 @@ export const auditEventLabel: Record<string, string> = {
   "platform.channel_set_by_administrator": "แก้ช่องทางติดต่อ",
   "price.set_by_administrator": "แก้ราคา",
   "price.seeded_by_migration": "ใส่ราคาตั้งต้นตอนติดตั้ง",
+  "price_promotion.created_by_administrator": "ตั้งช่วงลดราคา",
+  "price_promotion.cancelled_by_administrator": "ยกเลิกช่วงลดราคา",
   "entitlement.changed_by_administrator": "แก้สิทธิ์การใช้งานของลูกค้า"
 };

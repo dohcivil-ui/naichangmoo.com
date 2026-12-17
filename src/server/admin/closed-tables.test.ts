@@ -56,6 +56,7 @@ const ADMIN_FILES = [
   "src/server/platform-channels.ts",
   "src/server/platform-pricing.ts",
   "src/server/actions/admin-pricing.ts",
+  "src/server/actions/admin-promotions.ts",
   // Shared with the public pricing page, but reachable from the back office and writable by an
   // administrator, so it is held to the same rule. A module outside this list is a module outside
   // the guard.

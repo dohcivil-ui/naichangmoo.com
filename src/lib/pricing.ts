@@ -1,6 +1,7 @@
 import { listCapabilities, type Capability, type Entitlement, type EntitlementState } from "@/lib/entitlement";
 import { ESTIMETR_TRIAL_DAYS, ESTIMETR_TRIAL_LIMITS } from "@/lib/estimeter-trial";
 import { landingActionContract } from "@/lib/landing-interactions";
+import { shiftDays, splitIso, todayIsoBangkok } from "@/lib/thai-date";
 
 /**
  * The formulas and the copy for every figure the platform states about money. ADR 0011 approved the
@@ -173,6 +174,55 @@ export function activePromotion(
       return promotion.target === target && Number.isFinite(starts) && Number.isFinite(ends) && starts <= at && at < ends;
     }) ?? null
   );
+}
+
+/**
+ * Which items a promotion may be set on today. The database accepts `day_pass` already; the page
+ * has no struck-through design for the pass yet, so the server refuses it until that is designed
+ * (no migration needed to open it).
+ */
+export const PROMOTABLE_TARGETS: readonly PromotionTarget[] = ["vip_monthly", "vip_yearly"];
+export const PROMOTION_LABEL_MAX = 60;
+export const PROMOTION_MAX_DAYS = 366;
+
+export type PromotionStatus = "upcoming" | "active" | "ended" | "cancelled";
+
+/** `[startsAt, endsAt)` — the instant the window ends it is over, exactly as `activePromotion` reads it. */
+export function promotionStatus(
+  promotion: { startsAtIso: string; endsAtIso: string; cancelledAtIso: string | null },
+  now: Date
+): PromotionStatus {
+  if (promotion.cancelledAtIso !== null) return "cancelled";
+  const at = now.getTime();
+  if (at < new Date(promotion.startsAtIso).getTime()) return "upcoming";
+  if (at >= new Date(promotion.endsAtIso).getTime()) return "ended";
+  return "active";
+}
+
+export type PromotionWindowRefusal = "invalid_window" | "starts_in_past" | "window_too_long";
+
+const DAY_MS = 86_400_000;
+
+/**
+ * วันที่แบบ YYYY-MM-DD ตามเวลากรุงเทพ · วันสิ้นสุดนับรวมวันนั้นทั้งวัน
+ *
+ * คนพูดว่า "ลดถึงวันที่ 30" หมายถึงทั้งวันที่ 30 ช่วงที่เก็บจึงจบตอนเที่ยงคืนต้นวันถัดไปตามเวลาไทย ·
+ * เริ่มย้อนหลังไม่ได้ · ยาวสุด 366 วันกันพิมพ์ปีผิด
+ */
+export function promotionWindow(
+  startsOn: string,
+  endsOn: string,
+  now: Date
+): { ok: true; startsAt: Date; endsAt: Date } | { ok: false; reason: PromotionWindowRefusal } {
+  if (!splitIso(startsOn) || !splitIso(endsOn) || endsOn < startsOn) return { ok: false, reason: "invalid_window" };
+  if (startsOn < todayIsoBangkok(now)) return { ok: false, reason: "starts_in_past" };
+  const days = (Date.parse(`${endsOn}T00:00:00Z`) - Date.parse(`${startsOn}T00:00:00Z`)) / DAY_MS + 1;
+  if (days > PROMOTION_MAX_DAYS) return { ok: false, reason: "window_too_long" };
+  return {
+    ok: true,
+    startsAt: new Date(`${startsOn}T00:00:00+07:00`),
+    endsAt: new Date(`${shiftDays(endsOn, 1)}T00:00:00+07:00`)
+  };
 }
 
 /** A promotion applies only when it is actually below the standing price. */

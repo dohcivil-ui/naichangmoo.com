@@ -141,6 +141,13 @@
       "when": 1797512467054,
       "tag": "0019_platform_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797512968191,
+      "tag": "0020_platform_price_promotions",
+      "breakpoints": true
     }
   ]
 }

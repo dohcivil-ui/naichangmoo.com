@@ -21,13 +21,19 @@ function migrationSql(prefix: string): string {
   return readFileSync(join(DRIZZLE, file), "utf8");
 }
 
-/** select().from() แล้ว await ได้ — รูปเดียวกับที่ readPriceBook เรียก */
-function dbReturning(rows: unknown[]) {
+/**
+ * select().from()[.where().orderBy()] แล้ว await ได้ — รูปเดียวกับที่ readPriceBook เรียก
+ * คำถามแรกคืนแถวราคา คำถามถัดไป (ช่วงลดราคา) คืน `promotions`
+ */
+function dbReturning(rows: unknown[], promotions: unknown[] = []) {
+  let calls = 0;
   const chain = {
     select: () => chain,
     from: () => chain,
+    where: () => chain,
+    orderBy: () => chain,
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
-      Promise.resolve(rows).then(resolve, reject)
+      Promise.resolve(calls++ === 0 ? rows : promotions).then(resolve, reject)
   };
   return chain;
 }
@@ -129,6 +135,72 @@ describe("setPrice refuses before touching the database", () => {
     await expect(setPrice({ key: "lifetime", amountBaht: 1200, reason: "ทดสอบเหตุผล", actorId: "u1" })).resolves.toEqual({
       ok: false,
       reason: "unknown_price"
+    });
+    expect(getDb).not.toHaveBeenCalled();
+  });
+});
+
+describe("ข้อห้ามช่วงซ้อนอยู่ใน SQL ของ migration 0020", () => {
+  // drizzle เขียน exclusion constraint ไม่ได้ ถ้ามีคน regenerate ไฟล์นี้ ข้อห้ามจะหายเงียบ ๆ
+  const sql = migrationSql("0020_");
+
+  it("สร้าง btree_gist ก่อนใช้", () => {
+    expect(sql).toMatch(/CREATE EXTENSION IF NOT EXISTS btree_gist/);
+    expect(sql.indexOf("btree_gist")).toBeLessThan(sql.indexOf("EXCLUDE USING gist"));
+  });
+
+  it("ห้ามช่วงซ้อนของรายการเดียวกัน ไม่นับแถวที่ยกเลิกแล้ว", () => {
+    expect(sql).toContain('"platform_price_promotions_no_overlap"');
+    expect(sql).toMatch(/EXCLUDE USING gist \("target" WITH =, tstzrange\("starts_at", "ends_at", '\[\)'\) WITH &&\)/);
+    expect(sql).toMatch(/WHERE \("cancelled_at" IS NULL\)/);
+  });
+
+  it("บังคับว่ามีวันสิ้นสุดและจบหลังเริ่ม", () => {
+    expect(sql).toMatch(/"ends_at" timestamp with time zone NOT NULL/);
+    expect(sql).toMatch(/"platform_price_promotions"\."ends_at" > "platform_price_promotions"\."starts_at"/);
+  });
+});
+
+describe("createPromotion refuses before touching the database", () => {
+  const now = new Date("2026-12-17T05:00:00.000Z");
+  const valid = {
+    target: "vip_yearly",
+    label: "ราคาช่วงปีใหม่",
+    promoPriceBaht: 8900,
+    startsOn: "2026-12-20",
+    endsOn: "2026-12-31",
+    reason: "ทดสอบเหตุผล",
+    actorId: "u1",
+    now
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    getDb.mockReset();
+  });
+
+  it.each([
+    [{ reason: "ab" }, "reason_required"],
+    [{ target: "lifetime" }, "invalid_target"],
+    [{ target: "day_pass" }, "target_not_supported"],
+    [{ label: "   " }, "invalid_label"],
+    [{ label: "ก".repeat(61) }, "invalid_label"],
+    [{ promoPriceBaht: 0 }, "invalid_amount"],
+    [{ promoPriceBaht: 99.5 }, "invalid_amount"],
+    [{ startsOn: "2026-12-31", endsOn: "2026-12-20" }, "invalid_window"],
+    [{ startsOn: "2026-12-16" }, "starts_in_past"],
+    [{ startsOn: "2027-01-01", endsOn: "2028-01-02" }, "window_too_long"]
+  ])("%o → %s", async (override, reason) => {
+    const { createPromotion } = await import("@/server/platform-pricing");
+    await expect(createPromotion({ ...valid, ...override })).resolves.toEqual({ ok: false, reason });
+    expect(getDb).not.toHaveBeenCalled();
+  });
+
+  it("refuses a short reason on cancel before touching the database", async () => {
+    const { cancelPromotion } = await import("@/server/platform-pricing");
+    await expect(cancelPromotion({ id: "promo_x", reason: "ab", actorId: "u1" })).resolves.toEqual({
+      ok: false,
+      reason: "reason_required"
     });
     expect(getDb).not.toHaveBeenCalled();
   });

@@ -831,6 +831,38 @@ export const platformPrices = pgTable("platform_prices", {
   check("platform_prices_amount_range", sql`${table.amountBaht} BETWEEN 1 AND 1000000`)
 ]);
 
+/**
+ * ช่วงลดราคา (IP-085, ADR 0027) — มีวันเริ่มและวันสิ้นสุดบังคับ หมดอายุเองโดยไม่มีใครแก้ราคาปกติ
+ * ยกเลิกด้วยการประทับ `cancelled_at` + `cancelled_by` ไม่ลบ ไม่แก้ · ช่วงเป็น [เริ่ม, สิ้นสุด)
+ *
+ * **ข้อห้ามช่วงซ้อนของรายการเดียวกันไม่อยู่ในไฟล์นี้** drizzle เขียน exclusion constraint ไม่ได้
+ * จึงอยู่ใน SQL ของ migration 0020 (`platform_price_promotions_no_overlap`, ต้องมี `btree_gist`)
+ * และมีเทสต์ใน `platform-pricing.test.ts` เฝ้าไม่ให้หายตอนมีคน regenerate
+ */
+export const platformPricePromotions = pgTable("platform_price_promotions", {
+  id: text("id").primaryKey(),
+  target: text("target").notNull(),
+  label: text("label").notNull(),
+  promoPriceBaht: integer("promo_price_baht").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledBy: text("cancelled_by").references(() => users.id),
+  createdAt,
+  updatedAt
+}, (table) => [
+  index("platform_price_promotions_target_window_idx").on(table.target, table.endsAt),
+  check("platform_price_promotions_target_known", sql`${table.target} IN ('vip_monthly', 'vip_yearly', 'day_pass')`),
+  check("platform_price_promotions_label_length", sql`char_length(btrim(${table.label})) BETWEEN 1 AND 60`),
+  check("platform_price_promotions_price_range", sql`${table.promoPriceBaht} BETWEEN 1 AND 1000000`),
+  check("platform_price_promotions_ends_after_start", sql`${table.endsAt} > ${table.startsAt}`),
+  check(
+    "platform_price_promotions_cancel_has_actor",
+    sql`(${table.cancelledAt} IS NULL) = (${table.cancelledBy} IS NULL)`
+  )
+]);
+
 // Portable fixed-window rate-limit counter. One row per (scope, identifier, window)
 // so abuse controls work identically on Vercel and the VPS without extra infrastructure.
 export const rateLimitCounters = pgTable("rate_limit_counters", {
@@ -925,6 +957,7 @@ export const schema = {
   platformAdministrators,
   platformChannels,
   platformPrices,
+  platformPricePromotions,
   rateLimitCounters,
   assistantProposals
 };

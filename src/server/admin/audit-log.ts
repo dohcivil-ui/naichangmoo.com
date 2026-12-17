@@ -16,7 +16,7 @@ import { auditEvents, organizations, users } from "@/db/schema";
 
 export const AUDIT_PAGE_SIZE = 50;
 
-export type AuditKind = "administrators" | "apps" | "channels" | "pricing" | "entitlements";
+export type AuditKind = "administrators" | "apps" | "channels" | "pricing" | "promotions" | "entitlements";
 
 export const AUDIT_KINDS: Record<AuditKind, { label: string; eventTypes: readonly string[] }> = {
   administrators: {
@@ -38,6 +38,10 @@ export const AUDIT_KINDS: Record<AuditKind, { label: string; eventTypes: readonl
   pricing: {
     label: "ราคา",
     eventTypes: ["price.set_by_administrator", "price.seeded_by_migration"]
+  },
+  promotions: {
+    label: "ช่วงลดราคา",
+    eventTypes: ["price_promotion.created_by_administrator", "price_promotion.cancelled_by_administrator"]
   },
   entitlements: {
     label: "สิทธิ์การใช้งานของลูกค้า",

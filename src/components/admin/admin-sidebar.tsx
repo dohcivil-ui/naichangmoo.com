@@ -25,7 +25,7 @@ export const adminNavigation = [
     group: "เนื้อหาที่ลูกค้าเห็น",
     items: [
       { id: "pricing", label: "ราคาและสิทธิ์", href: "/admin/pricing", ready: true },
-      { id: "promotions", label: "ช่วงลดราคา", href: "/admin/promotions", ready: false },
+      { id: "promotions", label: "ช่วงลดราคา", href: "/admin/promotions", ready: true },
       { id: "apps", label: "ทะเบียนแอป", href: "/admin/apps", ready: true },
       { id: "channels", label: "ช่องทางติดต่อ", href: "/admin/channels", ready: true }
     ]
