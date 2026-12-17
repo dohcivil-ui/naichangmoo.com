@@ -92,6 +92,19 @@ export const escalationVariables = dataset.variables as Record<EscalationVariabl
 export const escalationGroups = groups;
 export const escalationFormulas = formulas;
 
+/** ข้อความตามเอกสารของ `rulebook` ที่หน้าจอต้องแสดง — ให้ออกจากชุดข้อมูลทางเดียว ไม่มีใครพิมพ์ซ้ำ */
+export const escalationRulebookNotes = {
+  triggerWarning: dataset.rulebook.triggerWarning,
+  contractClauseBasis: dataset.rulebook.contractClauseBasis
+};
+
+/** ผู้เผยแพร่ดัชนีและหน้าที่ผู้ใช้เปิดหาค่าดัชนีเองได้ */
+export const escalationIndexSource = {
+  issuer: dataset.indexApi.issuer,
+  browseUrl: dataset.indexApi.browseUrl,
+  documentUrl: dataset.indexApi.documentUrl
+};
+
 /* ------------------------------------------------------------------ */
 /* เลขคณิตหน่วยหนึ่งในพัน                                              */
 /* ------------------------------------------------------------------ */
