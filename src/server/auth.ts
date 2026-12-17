@@ -1,15 +1,26 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
-import { genericOAuth } from "better-auth/plugins";
 import { getDb } from "@/db";
 import * as dbSchema from "@/db/schema";
+import { appleClientSecretSource, readAppleSigningKey } from "@/server/apple-client-secret";
+import { isSignInProviderConfigured } from "@/server/sign-in-providers";
 
-const lineEnabled = Boolean(process.env.LINE_CLIENT_ID && process.env.LINE_CLIENT_SECRET);
+/**
+ * ช่องทางเข้าสู่ระบบเปิดตามค่าใน `.env` เท่านั้น — กติกาอยู่ที่ `sign-in-providers.ts`
+ *
+ * **LINE ใช้ผู้ให้บริการที่มากับ better-auth ไม่ใช่ genericOAuth แล้ว (2026-12-17)**
+ * ตัวที่มากับแพ็กเกจอ่านอีเมลจาก id_token และประกาศ issuer `https://access.line.me` ซึ่งตรงกับที่
+ * migration 0007 เติมไว้ให้แถว LINE · คอลัมน์ `accounts.issuer` เป็น NOT NULL ผู้ให้บริการทุกตัว
+ * ที่เปิดที่นี่จึงต้องประกาศ issuer ของตัวเอง ซึ่ง Google, LINE และ Apple ใน better-auth 1.7.1 ทำครบ
+ */
+const env = process.env;
+const appleKey = readAppleSigningKey(env);
+const appleSecret = appleKey ? appleClientSecretSource(appleKey) : null;
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL,
-  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
+  secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(getDb(), {
     provider: "pg",
     schema: {
@@ -20,26 +31,25 @@ export const auth = betterAuth({
       verification: dbSchema.verifications
     }
   }),
+  /* Apple ส่งผลกลับมาเป็น form POST จากโดเมนของ Apple เอง จึงต้องเชื่อ origin นั้น
+     เฉพาะเมื่อเปิด Apple ไว้ ไม่เปิดกว้างไว้ล่วงหน้า */
+  trustedOrigins: appleKey ? ["https://appleid.apple.com"] : [],
   socialProviders: {
-    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? {
-      google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" }
+    ...(isSignInProviderConfigured("google", env) ? {
+      google: { clientId: env.GOOGLE_CLIENT_ID as string, clientSecret: env.GOOGLE_CLIENT_SECRET as string, prompt: "select_account" as const }
     } : {}),
-    ...(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET ? {
-      facebook: { clientId: process.env.FACEBOOK_CLIENT_ID, clientSecret: process.env.FACEBOOK_CLIENT_SECRET }
+    ...(isSignInProviderConfigured("line", env) ? {
+      line: { clientId: env.LINE_CLIENT_ID as string, clientSecret: env.LINE_CLIENT_SECRET as string }
+    } : {}),
+    ...(appleKey && appleSecret ? {
+      apple: {
+        clientId: appleKey.clientId,
+        /* getter ไม่ใช่ค่าคงที่ — JWT ของ Apple หมดอายุ จึงต้องถามใหม่ทุกครั้งที่ใช้ (apple-client-secret.ts) */
+        get clientSecret() {
+          return appleSecret();
+        }
+      }
     } : {})
   },
-  plugins: [
-    ...(lineEnabled ? [genericOAuth({
-      config: [{
-        providerId: "line",
-        clientId: process.env.LINE_CLIENT_ID as string,
-        clientSecret: process.env.LINE_CLIENT_SECRET as string,
-        authorizationUrl: "https://access.line.me/oauth2/v2.1/authorize",
-        tokenUrl: "https://api.line.me/oauth2/v2.1/token",
-        userInfoUrl: "https://api.line.me/v2/profile",
-        scopes: ["openid", "profile", "email"]
-      }]
-    })] : []),
-    nextCookies()
-  ]
+  plugins: [nextCookies()]
 });

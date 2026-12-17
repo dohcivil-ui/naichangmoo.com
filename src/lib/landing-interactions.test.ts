@@ -53,11 +53,11 @@ describe("Landing interaction contract", () => {
       notice: "กำลังเตรียมระบบเข้าสู่ระบบ"
     });
     expect(getLoginInteractionContract(true)).toEqual({
-      kind: "google_sign_in",
-      label: "เข้าสู่ระบบด้วย Google",
-      provider: "google",
-      callbackURL: "/apps/estimeter"
+      kind: "sign_in_page",
+      label: "เข้าสู่ระบบ",
+      href: "/sign-in?callbackURL=%2Fapps%2Festimeter"
     });
+    expect(getLoginInteractionContract(true, "/pricing?x=1").href).toBe("/sign-in?callbackURL=%2Fpricing%3Fx%3D1");
   });
 });
 

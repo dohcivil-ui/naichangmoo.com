@@ -80,7 +80,7 @@ export const landingBlocks: readonly LandingBlock[] = [
     name: "โปรโมชั่นเดือนนี้",
     where: "แถวการ์ดสามใบใต้แถวเปิดหน้า มีนาฬิกานับถอยหลังอยู่มุมขวาของหัวข้อ",
     lockedReason: null,
-    /* ทั้งบล็อกหายไปเองเมื่อเลยวันสิ้นสุดที่ `promoEndsAt` โดยไม่ต้องมีใครมาปิด
+    /* ทั้งบล็อกหายไปเองเมื่อเลยวันสิ้นสุดที่ `promoCampaign.endsAt` (หรือเมื่อยังไม่มีแคมเปญ) โดยไม่ต้องมีใครมาปิด
        เพราะโปรโมชั่นที่หมดอายุแล้วไม่ใช่โปรโมชั่น */
     renderedBy: "src/components/landing/v3/promo-row.tsx"
   },

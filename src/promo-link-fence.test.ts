@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPromoLive, promoEndsAt } from "@/lib/landing-v3-data";
+import { isPromoLive, type PromoCampaign } from "@/lib/landing-v3-data";
+
+const fixture: PromoCampaign = {
+  endsAt: "2027-01-31T23:59:59+07:00",
+  offers: [{ slug: "estimeter", imageKey: "estimeter", group: "ทดสอบ", priceBaht: 1, wasBaht: null, unit: "/ เดือน" }]
+};
 
 /**
  * ด่านตรวจว่าแท็บโปรโมชั่นกับบล็อกโปรโมชั่นตายพร้อมกัน
@@ -48,8 +53,8 @@ function stripComments(content: string): string {
 
 describe("แท็บโปรโมชั่นกับบล็อกโปรโมชั่น", () => {
   it("เลยวันหมดอายุไปหนึ่งวินาที ค่าที่ตัดสินทั้งสองที่เป็นเท็จ", () => {
-    const justAfter = new Date(new Date(promoEndsAt).getTime() + 1000);
-    expect(isPromoLive(justAfter)).toBe(false);
+    const justAfter = new Date(new Date(fixture.endsAt).getTime() + 1000);
+    expect(isPromoLive(justAfter, fixture)).toBe(false);
   });
 
   it("หน้าแรกส่งค่าตัวเดียวกันให้ทั้งแถบหมวดและบล็อก", () => {

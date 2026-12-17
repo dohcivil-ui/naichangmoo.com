@@ -10,9 +10,14 @@ export type UpdateSlideView = {
   title: string;
   desc: string;
   imageUrl: string;
-  /** จากทะเบียน (`describeCardClaims().cta.label`) ไม่ใช่คำในผืน */
+  /**
+   * แอปเปิดแล้ว = คำจากทะเบียน (`describeCardClaims().cta.label`) · ยังไม่เปิด = คำตามผืน
+   * จาก `updateSlideAskLabel` ("แจ้งเตือนเมื่อเปิด" / "ขอเข้าร่วมทดสอบ") — page.tsx เป็นคนเลือก
+   */
   ctaLabel: string;
   href: string;
+  /** ลิงก์ออกนอกเว็บ (LINE OA) — เปิดแท็บใหม่ ผู้ชมจะได้ไม่หลุดจากหน้าแรก */
+  external: boolean;
 };
 
 const INTERVAL_MS = 6000;
@@ -77,7 +82,15 @@ export function V4TodayUpdates({ slides, dateLabel }: { slides: readonly UpdateS
                 <h3 className="v4-slide__line v4-slide__title">{slide.title}</h3>
                 <p className="v4-slide__line v4-slide__desc">{slide.desc}</p>
                 <div className="v4-slide__line v4-slide__cta">
-                  <Button tone="shopNav" size={40} href={slide.href} tabIndex={i === index ? 0 : -1}>{slide.ctaLabel}</Button>
+                  <Button
+                    tone="shopNav"
+                    size={40}
+                    href={slide.href}
+                    tabIndex={i === index ? 0 : -1}
+                    {...(slide.external ? { target: "_blank", rel: "noreferrer noopener" } : {})}
+                  >
+                    {slide.ctaLabel}
+                  </Button>
                 </div>
               </div>
             </article>

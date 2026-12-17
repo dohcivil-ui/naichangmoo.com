@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FacebookMark, LineMark } from "@/components/icons/brand-icons";
-import { CartIcon, DoorEnterIcon, HeadsetIcon, MailIcon, PersonIcon } from "@/components/icons/platform-icons";
+import { CartIcon, DoorEnterIcon, HeadsetIcon, MailIcon } from "@/components/icons/platform-icons";
 import { SignInButton } from "@/components/landing/sign-in-button";
 import { AccountMenu } from "@/components/platform/account-menu";
 import { Button } from "@/components/platform/button";
@@ -104,17 +104,9 @@ export async function ShopHeader() {
             <AccountMenu user={viewer.user} isPlatformAdmin={viewer.isPlatformAdmin} apps={viewer.apps} />
           </div>
         ) : (
-          <>
-            <HeaderSlot icon={<DoorEnterIcon />} caption="เข้าสู่ระบบ">
-              <SignInButton tone="plain" size="fit" label="Login" />
-            </HeaderSlot>
-            <HeaderSlot icon={<PersonIcon />} caption="สมัครสมาชิก">
-              {/* เว็บนี้เข้าระบบด้วย Google อย่างเดียว การสมัครกับการเข้าสู่ระบบจึงเป็นปุ่มเดียวกัน
-                  ผืนออกแบบสั่งให้มีสองช่อง และเอกสารสั่งไว้ว่าถ้าไม่มีเส้นทางสมัครแยก
-                  ให้ชี้ที่เดียวกับเข้าสู่ระบบ ซึ่ง grep แล้วว่าไม่มีจริง */}
-              <SignInButton tone="plain" size="fit" label="Register" />
-            </HeaderSlot>
-          </>
+          <HeaderSlot icon={<DoorEnterIcon />} caption="เข้าสู่ระบบ">
+            <SignInButton tone="plain" size="fit" label="Login" />
+          </HeaderSlot>
         )}
       </div>
 

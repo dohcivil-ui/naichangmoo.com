@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FacebookMark, LineMark, YouTubeMark } from "@/components/icons/brand-icons";
-import { CartIcon, DoorEnterIcon, HeadsetIcon, MailIcon, PersonIcon } from "@/components/icons/platform-icons";
+import { CartIcon, DoorEnterIcon, HeadsetIcon, MailIcon } from "@/components/icons/platform-icons";
 import { SignInButton } from "@/components/landing/sign-in-button";
 import { AccountMenu } from "@/components/platform/account-menu";
 import { readViewer } from "@/components/platform/site-header";
@@ -93,14 +93,11 @@ export async function V4SiteHeader({ channels, lineHref }: { channels: readonly 
                หลังบ้านหรือไม่ /admin ยังปฏิเสธเองจากเซิร์ฟเวอร์ตาม ADR 0012 */
             <AccountMenu variant="v4" user={viewer.user} isPlatformAdmin={viewer.isPlatformAdmin} apps={viewer.apps} />
           ) : (
-            <>
-              <NavSlot icon={<DoorEnterIcon />} caption="เข้าสู่ระบบ">
-                <SignInButton tone="plain" size="fit" label="Login" />
-              </NavSlot>
-              <NavSlot icon={<PersonIcon />} caption="สมัครสมาชิก">
-                <SignInButton tone="plain" size="fit" label="Register" />
-              </NavSlot>
-            </>
+            /* ช่องเดียว (2026-12-17) — ทุกช่องทางสร้างบัญชีให้เองในครั้งแรก ปุ่ม "สมัครสมาชิก" แยกจึงซ้ำกับปุ่มนี้
+               และพาไปที่เดียวกัน เจ้าของงานสั่งให้รวมเป็นปุ่มเข้าระบบเดียว */
+            <NavSlot icon={<DoorEnterIcon />} caption="เข้าสู่ระบบ">
+              <SignInButton tone="plain" size="fit" label="Login" />
+            </NavSlot>
           )}
 
           {/* badge "0" ตามผืน — เจ้าของงานเคาะ 2026-09-28 · ตะกร้ายังไม่มีแหล่งข้อมูล

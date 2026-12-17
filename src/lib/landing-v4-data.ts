@@ -33,7 +33,8 @@ export type ShelfEntry =
       /**
        * งานบริการที่รับตาม Order ไม่ใช่แอปในทะเบียน — เจ้าของงานเคาะ 2026-09-24
        * ว่า Lekza WORKS สร้างด้วย Hermes แบบ case by case จึงไม่เข้า `platformApps`
-       * และไม่ถูกนับใน "มีแอปทั้งหมดตอนนี้ N แอป"
+       * · **นับรวมใน "มีแอปทั้งหมดตอนนี้ N แอป" แล้ว** — เจ้าของงานสั่ง 2026-12-17 ให้เลขเป็น 8 ตามผืน
+       * ทับคำตัดสินเดิม 2026-09-24 ที่ไม่นับ · ยังไม่เข้าทะเบียนเหมือนเดิม นับจากของบนเชลฟ์
        */
       kind: "service";
       id: string;
@@ -93,12 +94,32 @@ export const landingShelves: readonly Shelf[] = [
 ];
 
 /** สไลด์ "อัพเดทวันนี้" — งานที่ใกล้ปล่อย ชื่อ ภาพ และปุ่มมาจากทะเบียนด้วย slug */
-export type UpdateSlide = { slug: string; imageKey: VisualAssetKey; kicker: string; title: string; desc: string };
+export type UpdateSlide = {
+  slug: string;
+  imageKey: VisualAssetKey;
+  kicker: string;
+  title: string;
+  desc: string;
+  /**
+   * สิ่งที่ปุ่มบนสไลด์ขอจากผู้ชม ตอนแอปยังไม่เปิด (ผืนรุ่นสี่ · เจ้าของงานสั่ง 2026-12-17)
+   * `notify` = "แจ้งเตือนเมื่อเปิด" · `join_test` = "ขอเข้าร่วมทดสอบ" สำหรับงานที่กำลังทดสอบ
+   * ทั้งสองแบบพาไปคุยทาง LINE OA เพราะยังไม่มีระบบลงชื่อรอในเว็บ ·
+   * **วันที่ทะเบียนบอกว่าแอปเปิดแล้ว ปุ่มกลับไปใช้คำและทางเข้าจากทะเบียนเอง** ไม่ค้างคำว่ารอเปิด
+   */
+  ask: UpdateSlideAsk;
+};
+
+export type UpdateSlideAsk = "notify" | "join_test";
+
+export const updateSlideAskLabel: Record<UpdateSlideAsk, string> = {
+  notify: "แจ้งเตือนเมื่อเปิด",
+  join_test: "ขอเข้าร่วมทดสอบ"
+};
 
 export const updateSlides: readonly UpdateSlide[] = [
-  { slug: "pricemetr", imageKey: "pricemetr", kicker: "ใกล้ปล่อย", title: "PRICEMETR", desc: "ราคาวัสดุและค่าแรงอ้างอิง อัปเดตตามประกาศล่าสุด ส่งเข้า BOQ ของ ESTIMETR ได้ตรง ๆ" },
-  { slug: "escalation-k", imageKey: "escalation_k", kicker: "กำลังทดสอบ", title: "ESCALATION K", desc: "คำนวณค่า K ปรับราคาสัญญาทุกงวด พร้อมตารางสรุปที่ยื่นได้ทันที" },
-  { slug: "work-plan", imageKey: "work_plan", kicker: "ปล่อยเร็ว ๆ นี้", title: "WORK PLAN", desc: "แผนงานและความคืบหน้าโครงการ ดูสถานะงานย่อยรายวันได้จากมือถือ" }
+  { slug: "pricemetr", imageKey: "pricemetr", kicker: "ใกล้ปล่อย", title: "PRICEMETR", desc: "ราคาวัสดุและค่าแรงอ้างอิง อัปเดตตามประกาศล่าสุด ส่งเข้า BOQ ของ ESTIMETR ได้ตรง ๆ", ask: "notify" },
+  { slug: "escalation-k", imageKey: "escalation_k", kicker: "กำลังทดสอบ", title: "ESCALATION K", desc: "คำนวณค่า K ปรับราคาสัญญาทุกงวด พร้อมตารางสรุปที่ยื่นได้ทันที", ask: "join_test" },
+  { slug: "work-plan", imageKey: "work_plan", kicker: "ปล่อยเร็ว ๆ นี้", title: "WORK PLAN", desc: "แผนงานและความคืบหน้าโครงการ ดูสถานะงานย่อยรายวันได้จากมือถือ", ask: "notify" }
 ];
 
 export const hermesStoryCopy = {

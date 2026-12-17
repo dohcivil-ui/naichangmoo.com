@@ -2,18 +2,16 @@
 
 import { useState } from "react";
 import { Button, type Size, type Tone } from "@/components/platform/button";
-import { authClient } from "@/lib/auth-client";
 import { getLoginInteractionContract } from "@/lib/landing-interactions";
 
 /**
  * `label` เปลี่ยนได้เฉพาะคำบนปุ่ม ไม่เปลี่ยนสิ่งที่ปุ่มทำ
  *
- * เว็บนี้เข้าระบบด้วย Google อย่างเดียว การสมัครสมาชิกกับการเข้าสู่ระบบจึงเป็นการกดปุ่มเดียวกัน
- * แถบบนของหน้าร้านมีสองช่อง "เข้าสู่ระบบ" กับ "สมัครสมาชิก" ตามผืนออกแบบ ทั้งคู่จึงต้องเป็น
- * ปุ่มตัวนี้ แต่พูดคนละคำ · ค่าตั้งต้นยังเป็นคำจากสัญญาเหมือนเดิม คนเรียกเดิมไม่กระทบสักจุด
+ * ปุ่มนี้พาไปหน้า `/sign-in` เสมอ (2026-12-17) หน้านั้นถามเซิร์ฟเวอร์ว่าช่องทางไหนเปิดอยู่
+ * (Google, LINE, Apple) แล้วแสดงเฉพาะช่องทางนั้น · ทุกช่องทางสร้างบัญชีให้เองในครั้งแรก
+ * การสมัครสมาชิกกับการเข้าสู่ระบบจึงเป็นปุ่มเดียวกัน ไม่มีปุ่ม "สมัครสมาชิก" แยกอีกต่อไป
  *
  * **คำที่ส่งเข้ามาต้องมาจากผืนออกแบบหรือ `docs/rules/copy-th.md` เท่านั้น ห้ามแต่งเอง**
- * และห้ามใช้ช่องนี้พูดสิ่งที่ปุ่มทำไม่ได้ — มันพาไปหน้า Google เสมอ ไม่ว่าจะเขียนว่าอะไร
  */
 export function SignInButton({
   callbackURL,
@@ -35,7 +33,7 @@ export function SignInButton({
   }
 
   return (
-    <Button tone={tone} size={size} onClick={() => authClient.signIn.social({ provider: contract.provider, callbackURL: contract.callbackURL })}>
+    <Button tone={tone} size={size} href={contract.href}>
       {label ?? contract.label}
     </Button>
   );

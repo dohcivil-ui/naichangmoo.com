@@ -10,8 +10,8 @@ import { V4TodayUpdates, type UpdateSlideView } from "@/components/landing/v4/to
 import type { PromoCardView } from "@/components/landing/v3/promo-row";
 import { describeCardClaims } from "@/lib/catalogue-card";
 import { getAppInteractionContract } from "@/lib/landing-interactions";
-import { isPromoLive, promoEndsAt, promoOffers } from "@/lib/landing-v3-data";
-import { landingShelves, updateSlides } from "@/lib/landing-v4-data";
+import { isPromoLive, promoCampaign } from "@/lib/landing-v3-data";
+import { landingShelves, updateSlideAskLabel, updateSlides } from "@/lib/landing-v4-data";
 import { platformApps } from "@/lib/platform";
 import { visualAssetUrl } from "@/lib/visual-assets";
 import { readCatalogueClaims } from "@/server/app-registry";
@@ -59,25 +59,32 @@ export default async function LandingPage() {
     })
   }));
 
-  /** นับเฉพาะแอปในทะเบียนที่อยู่บนเชลฟ์ — ค่าเดียวใช้ทั้งชิปเมนูและตัวนับ */
-  const appCount = new Set(shelves.flatMap((s) => s.items).filter((i) => i.kind === "app").map((i) => i.key)).size;
+  /** นับทุกการ์ดบนเชลฟ์ รวมงานบริการอย่าง Lekza WORKS (เจ้าของงานสั่ง 2026-12-17 ตามผืนที่นับได้ 8)
+      ค่าเดียวใช้ทั้งชิปเมนูและตัวนับ · Set กันการ์ดซ้ำถ้าวันหนึ่งแอปเดียวอยู่สองหมวด */
+  const appCount = new Set(shelves.flatMap((s) => s.items).map((i) => `${i.kind}:${i.key}`)).size;
 
   const slides: UpdateSlideView[] = updateSlides.flatMap((slide) => {
     const app = platformApps.find((a) => a.slug === slide.slug);
     if (!app) return [];
     const says = describeCardClaims(claims[slide.slug]);
+    const open = says.readiness?.modifier === "available";
+    /* ยังไม่เปิด + มี LINE OA → คำตามผืน ("แจ้งเตือนเมื่อเปิด" / "ขอเข้าร่วมทดสอบ") พาไปคุยทาง LINE
+       เปิดแล้ว หรือยังไม่ได้ตั้ง LINE OA → คำและทางเข้าจากทะเบียน ห้ามมีปุ่มที่พาไปไหนไม่ได้ */
+    const asksOnLine = !open && lineHref !== null;
     return [{
       slug: slide.slug,
       kicker: slide.kicker,
       title: slide.title,
       desc: slide.desc,
       imageUrl: visualAssetUrl(slide.imageKey),
-      ctaLabel: says.cta.label,
-      href: getAppInteractionContract(app, says.readiness?.modifier === "available").detailHref
+      ctaLabel: asksOnLine ? updateSlideAskLabel[slide.ask] : says.cta.label,
+      href: asksOnLine ? lineHref : getAppInteractionContract(app, open).detailHref,
+      external: asksOnLine
     }];
   });
 
-  const promoCards: PromoCardView[] = promoOffers.flatMap((offer) => {
+  /* ยังไม่มีแคมเปญ = รายการว่าง · บล็อกขึ้นเมื่อ isPromoLive() เป็นจริงเท่านั้น ซึ่งต้องมีแคมเปญก่อน */
+  const promoCards: PromoCardView[] = (promoCampaign?.offers ?? []).flatMap((offer) => {
     const app = platformApps.find((a) => a.slug === offer.slug);
     if (!app) return [];
     const says = describeCardClaims(claims[offer.slug]);
@@ -108,7 +115,7 @@ export default async function LandingPage() {
       <V4HermesStats />
       <V4HermesFeatures />
       <V4AppShelf shelves={shelves} appCount={appCount} lineHref={lineHref} />
-      {promoIsLive ? <V4Promo cards={promoCards} endsAt={promoEndsAt} /> : null}
+      {promoIsLive ? <V4Promo cards={promoCards} endsAt={promoCampaign?.endsAt ?? ""} /> : null}
       <V4Closing lineHref={lineHref} phone={phone} />
       <PlatformFooter />
     </main>

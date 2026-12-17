@@ -15,6 +15,10 @@ import { readPublishedChannels } from "@/server/platform-channels";
  * footerNavigationContract ที่มีด่านตรวจอัตโนมัติ (footer-navigation.test.ts) พิสูจน์กับดิสก์จริง
  * สองทิศทาง · ช่องทางติดต่อมาจากตารางที่ผู้ดูแลกรอก (ช่องว่างถูกซ่อน) · ตรารับรองขึ้นเมื่อ
  * ผู้ออกมอบเลขจริง (ADR 0016) — ลิงก์ไปหน้าที่ไม่มีคือคำโกหกแบบเดียวกับตราที่ไม่มีใครมอบ
+ *
+ * **สี่คอลัมน์ตามผืนรุ่นสี่ (2026-12-17)** ร้านค้า · บัญชี · ติดต่อ · บริษัท — ช่องทางติดต่อย้ายจาก
+ * คอลัมน์ตรามาอยู่ใต้ "ติดต่อ" · ชื่อและที่อยู่ผู้ประกอบการกับตรารับรองย้ายมาอยู่ใต้ "บริษัท" ·
+ * คอลัมน์ตรายังเหลือโลโก้กับคำโปรย · คอลัมน์ขึ้นเมื่อมีของจริงให้แสดงอย่างน้อยหนึ่งอย่าง
  */
 export async function PlatformFooter() {
   const channels = await readPublishedChannels();
@@ -30,40 +34,43 @@ export async function PlatformFooter() {
             <p className="footer__tagline">
               เครื่องมือวิศวกรรมที่เรียบง่าย ตรวจสอบได้ และออกแบบมาเพื่อให้งานเดินหน้า
             </p>
-            {businessOperator.publish ? (
-              <p className="footer__operator">
-                {businessOperator.legalName}
-                {businessOperator.addressLines.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </p>
-            ) : null}
-            {channels.length > 0 ? (
-              <div className="footer__channels">
-                {channels.map((channel) => (
-                  <a key={channel.key} href={channel.href} target={channel.key === "email" ? undefined : "_blank"} rel="noreferrer noopener">
-                    {channel.label}
-                  </a>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           {footerNavigationContract.map((column) => {
-            /* กติกา v0.81.0: ลิงก์โผล่เฉพาะหน้าที่มีจริง คอลัมน์ที่ว่างทั้งคอลัมน์ไม่ขึ้น —
-               เจ้าของงานเคาะ 2026-08-28 ว่าคอลัมน์ที่วันนี้เหลือลิงก์เดียวยังขึ้น
-               เพื่อให้โครงคงที่ตั้งแต่วันแรกแล้วค่อย ๆ เต็มเองเมื่อหน้าใหม่เสร็จ */
+            /* กติกา v0.81.0: ลิงก์โผล่เฉพาะหน้าที่มีจริง คอลัมน์ที่ไม่มีอะไรจริงให้แสดงเลยไม่ขึ้น */
             const links = column.links.filter((link) => link.exists);
-            if (links.length === 0) return null;
+            const showChannels = column.id === "contact" && channels.length > 0;
+            const showOperator = column.id === "company" && businessOperator.publish;
+            const showTrust = column.id === "company" && trust.visible;
+            if (links.length === 0 && !showChannels && !showOperator && !showTrust) return null;
             return (
               <div className="footer__col" key={column.id}>
                 <h3>{column.heading}</h3>
-                <ul>
-                  {links.map((link) => (
-                    <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
-                  ))}
-                </ul>
-                {column.id === "policy" && trust.visible ? (
+                {showOperator ? (
+                  <p className="footer__operator">
+                    {businessOperator.legalName}
+                    {businessOperator.addressLines.map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </p>
+                ) : null}
+                {links.length > 0 || showChannels ? (
+                  <ul>
+                    {links.map((link) => (
+                      <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
+                    ))}
+                    {showChannels
+                      ? channels.map((channel) => (
+                          <li key={channel.key}>
+                            <a href={channel.href} target={channel.key === "email" ? undefined : "_blank"} rel="noreferrer noopener">
+                              {channel.label}
+                            </a>
+                          </li>
+                        ))
+                      : null}
+                  </ul>
+                ) : null}
+                {showTrust ? (
                   <div className="footer__trust">
                     {trust.marks.map((mark) => {
                       const badge = <Image src={mark.imageSrc} alt={`${mark.label} · ${mark.issuer}`} width={110} height={40} />;

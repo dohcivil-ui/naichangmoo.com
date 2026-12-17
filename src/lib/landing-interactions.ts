@@ -54,9 +54,21 @@ export function getAppInteractionContract(app: Pick<PlatformApp, "slug" | "href"
 /** ปลายทางเดิมของปุ่มบนหน้าแรก คงไว้เป็นค่าตั้งต้นเพื่อไม่ให้ผู้เรียกเดิมเปลี่ยนพฤติกรรม */
 export const DEFAULT_LOGIN_CALLBACK = "/apps/estimeter";
 
+/** หน้าเลือกช่องทางเข้าสู่ระบบ — ปุ่มเข้าสู่ระบบทุกปุ่มของเว็บพามาที่นี่ที่เดียว */
+export const SIGN_IN_PATH = "/sign-in";
+
+export function signInHref(callbackURL: string = DEFAULT_LOGIN_CALLBACK): string {
+  return `${SIGN_IN_PATH}?callbackURL=${encodeURIComponent(callbackURL)}`;
+}
+
 /**
  * `callbackURL` รับเข้ามาได้ เพราะปุ่มเข้าสู่ระบบเริ่มมีหลายที่ที่ต้องกลับมาที่เดิม
  * คนที่กดจากหน้าราคาวัสดุแล้วถูกโยนไปหน้า ESTIMETR คือคนที่ต้องเดินกลับมาเอง
+ *
+ * **ปุ่มไม่ผูกกับ Google แล้ว (2026-12-17)** เว็บมีได้หลายช่องทาง (Google, LINE, Apple) และช่องทาง
+ * ไหนเปิดขึ้นกับค่าในเซิร์ฟเวอร์ ซึ่งปุ่มฝั่งเบราว์เซอร์มองไม่เห็น ปุ่มจึงพาไปหน้า `/sign-in`
+ * ที่ถามเซิร์ฟเวอร์แล้วแสดงเฉพาะช่องทางที่เปิดจริง · การสมัครสมาชิกกับการเข้าสู่ระบบยังเป็นปุ่มเดียวกัน
+ * เพราะทุกช่องทางสร้างบัญชีให้เองในครั้งแรก
  */
 export function getLoginInteractionContract(authEnabled: boolean, callbackURL: string = DEFAULT_LOGIN_CALLBACK) {
   if (!authEnabled) {
@@ -68,10 +80,9 @@ export function getLoginInteractionContract(authEnabled: boolean, callbackURL: s
   }
 
   return {
-    kind: "google_sign_in" as const,
-    label: "เข้าสู่ระบบด้วย Google",
-    provider: "google" as const,
-    callbackURL
+    kind: "sign_in_page" as const,
+    label: "เข้าสู่ระบบ",
+    href: signInHref(callbackURL)
   };
 }
 

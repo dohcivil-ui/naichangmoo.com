@@ -710,9 +710,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .footer__tagline { margin: 0; line-height: 1.7; max-width: 34ch; }
 .footer__operator { margin: 0; display: grid; gap: 2px; color: #9fc3c9; line-height: 1.65; font-size: .8rem; }
 .footer__operator span { display: block; }
-.footer__channels { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
-.footer__channels a { display: inline-flex; align-items: center; border: 1px solid rgba(199,220,223,.35); border-radius: 999px; padding: .42rem .85rem; color: #e6f2f4; font-weight: 600; font-size: .8rem; text-decoration: none; transition: border-color 150ms var(--ease-out), transform 150ms var(--ease-out); }
-.footer__channels a:hover { border-color: var(--orange); transform: translateY(-1px); }
+.footer__col .footer__operator { margin-bottom: 12px; }
 .footer__col h3 { margin: 0 0 12px; font-size: .78rem; letter-spacing: .12em; color: #9fc3c9; font-weight: 700; }
 .footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .footer__col a { color: #e6f2f4; text-decoration: none; }
@@ -4238,3 +4236,7 @@ html[data-v4-compact="true"] .v4-header__cta { animation: v4-navpop .4s var(--v4
   .v4-story__cap { position: static; opacity: 1; transform: none; }
   .v4-story__dots { display: none; }
 }
+
+/* หน้าเข้าสู่ระบบ /sign-in — กล่องเดียวกับหน้าบัญชี แคบลงให้ปุ่มช่องทางเรียงอ่านง่าย */
+.sign-in-page { max-width: 480px; }
+.sign-in-page__options { display: grid; gap: 10px; }
