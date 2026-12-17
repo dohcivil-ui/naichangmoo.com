@@ -3,11 +3,16 @@ import { ESTIMETR_TRIAL_DAYS, ESTIMETR_TRIAL_LIMITS } from "@/lib/estimeter-tria
 import { landingActionContract } from "@/lib/landing-interactions";
 
 /**
- * Every figure the platform states about money lives here and nowhere else. ADR 0011 approved the
+ * The formulas and the copy for every figure the platform states about money. ADR 0011 approved the
  * first set and required a single home for it, because the same number appears on a card, in a
  * per-day line, on a discount badge and in ad copy — four copies means one of them is stale the
- * day a price moves. Only the two prices below are written down; every other figure on the page
- * is computed from them.
+ * day a price moves.
+ *
+ * ADR 0027 moved that home: the prices themselves are rows an administrator sets (`platform_prices`,
+ * read through `src/server/platform-pricing.ts`), and this file keeps only what is not a price —
+ * the formulas, the rules the prices must keep to, and the words. It stays free of the database on
+ * purpose: a client component imports it, and `architecture-fence` forbids `lib` from reaching a
+ * table. Every figure on the page is computed here from a `PriceBook` handed in by the server.
  *
  * ADR 0011 also holds that this page may state prices at all, superseding the rule in
  * docs/requirements/civil-apps-market.md that forbade a numeric package price.
@@ -20,29 +25,36 @@ export const vatInclusiveNote = "ทุกรายการเป็นรา�
 
 export type BillingPeriod = "monthly" | "yearly";
 
-export const vipPriceBaht: Record<BillingPeriod, number> = {
-  monthly: 1170,
-  yearly: 10440
+export type PriceKey = "vip_monthly" | "vip_yearly" | "day_pass";
+
+export const PRICE_KEYS: readonly PriceKey[] = ["vip_monthly", "vip_yearly", "day_pass"];
+
+export const priceKeyLabel: Record<PriceKey, string> = {
+  vip_monthly: "สมาชิก VIP รายเดือน",
+  vip_yearly: "สมาชิก VIP รายปี",
+  day_pass: "บัตรรายวัน แยกแอป"
 };
 
-/**
- * A day pass is a separate product, not a membership level. See ADR 0011.
- *
- * The per-day figure is deliberately the highest of the three, above both VIP cycles. That is the
- * product working, not a mistake to be tidied away: the pass buys flexibility for someone with one
- * urgent job, and charging a premium for it is what keeps a regular user moving to a subscription.
- * Lowering it to "look fairer" removes the reason to subscribe at all.
- *
- * Against VIP monthly it breaks even at 24 days, which is above a Thai working month of about 22 —
- * so a weekday-only user is still ~92 baht better off on passes. The owner accepted that, on the
- * view that few buyers run 22 days and that a two or three day pass should not feel punitive.
- */
-export const dayPassPriceBaht = 49;
+export const priceKeyUnit: Record<PriceKey, string> = {
+  vip_monthly: "/เดือน",
+  vip_yearly: "/ปี",
+  day_pass: "/วัน"
+};
 
-/** Days of passes before subscribing is cheaper. Derived, so a price change moves it visibly. */
-export function dayPassBreakEvenDays(period: BillingPeriod = "monthly"): number {
-  return Math.ceil(vipPriceBaht[period] / dayPassPriceBaht);
-}
+/** One standing price per item, whole baht, VAT-inclusive. */
+export type PriceBook = Record<PriceKey, number>;
+
+/**
+ * ค่าที่ migration 0019 ใส่ไว้ · **ไม่ใช่ราคาที่หน้าเว็บแสดง** (ตั้งชื่อแบบ seededAccess ของ ADR 0014)
+ * ใช้ในเทสต์และเป็นหลักฐานของ seed เท่านั้น — `platform-pricing.test.ts` เฝ้าให้ตรงกับ SQL ของ 0019
+ * ถ้าฐานอ่านไม่ได้ หน้าเว็บไม่ถอยมาใช้ค่านี้ (ADR 0027 ข้อ 3)
+ */
+export const seededPriceBook: PriceBook = { vip_monthly: 1170, vip_yearly: 10440, day_pass: 49 };
+
+export const PRICE_MIN_BAHT = 1;
+export const PRICE_MAX_BAHT = 1_000_000;
+
+const BILLING_KEY: Record<BillingPeriod, PriceKey> = { monthly: "vip_monthly", yearly: "vip_yearly" };
 
 /**
  * A month is billed as 30 days and a year as 365, so the per-day figure matches the billing cycle
@@ -52,19 +64,57 @@ export function dayPassBreakEvenDays(period: BillingPeriod = "monthly"): number 
  */
 const DAYS_IN_PERIOD: Record<BillingPeriod, number> = { monthly: 30, yearly: 365 };
 
-export function perDayBaht(period: BillingPeriod): number {
-  return vipPriceBaht[period] / DAYS_IN_PERIOD[period];
+export function perDayBaht(amountBaht: number, period: BillingPeriod): number {
+  return amountBaht / DAYS_IN_PERIOD[period];
 }
 
-export function monthlyEquivalentBaht(period: BillingPeriod): number {
-  return period === "monthly" ? vipPriceBaht.monthly : vipPriceBaht.yearly / 12;
+export type PriceBookRefusal =
+  | "invalid_amount"
+  | "day_pass_not_dearest_per_day"
+  | "yearly_not_cheaper_per_day"
+  | "yearly_not_below_twelve_months";
+
+/**
+ * The relationships ADR 0011 settled, enforced when a price is written. They used to be held by
+ * tests over constants; with the figures in a table, a test over source would guard nothing, so the
+ * same rules refuse the write instead. Changing a relationship is an ADR change, not a typed number.
+ *
+ * A day pass is deliberately the dearest per day, above both VIP cycles. That is the product
+ * working, not a mistake to be tidied away: the pass buys flexibility for someone with one urgent
+ * job, and charging a premium for it is what keeps a regular user moving to a subscription.
+ */
+export function validatePriceBook(book: PriceBook): { ok: true } | { ok: false; reason: PriceBookRefusal } {
+  for (const key of PRICE_KEYS) {
+    const amount = book[key];
+    if (!Number.isInteger(amount) || amount < PRICE_MIN_BAHT || amount > PRICE_MAX_BAHT) {
+      return { ok: false, reason: "invalid_amount" };
+    }
+  }
+  const monthlyPerDay = perDayBaht(book.vip_monthly, "monthly");
+  const yearlyPerDay = perDayBaht(book.vip_yearly, "yearly");
+  if (!(book.day_pass > monthlyPerDay)) return { ok: false, reason: "day_pass_not_dearest_per_day" };
+  if (!(monthlyPerDay > yearlyPerDay)) return { ok: false, reason: "yearly_not_cheaper_per_day" };
+  if (!(book.vip_yearly < book.vip_monthly * 12)) return { ok: false, reason: "yearly_not_below_twelve_months" };
+  return { ok: true };
 }
 
 /** Twelve monthly payments against one yearly payment. Derived, never typed in. */
-export function yearlySaving(): { baht: number; percent: number } {
-  const twelveMonths = vipPriceBaht.monthly * 12;
-  const baht = twelveMonths - vipPriceBaht.yearly;
+export function yearlySaving(book: PriceBook): { baht: number; percent: number } {
+  const twelveMonths = book.vip_monthly * 12;
+  const baht = twelveMonths - book.vip_yearly;
   return { baht, percent: (baht / twelveMonths) * 100 };
+}
+
+/**
+ * Days of passes before subscribing is cheaper. Derived, so a price change moves it visibly.
+ *
+ * Against VIP monthly at the seeded prices it breaks even at 24 days, which is above a Thai working
+ * month of about 22 — so a weekday-only user is still ~92 baht better off on passes. The owner
+ * accepted that, on the view that few buyers run 22 days and that a two or three day pass should
+ * not feel punitive.
+ */
+export function dayPassBreakEvenDays(book: PriceBook, period: BillingPeriod = "monthly"): number {
+  return Math.ceil(book[BILLING_KEY[period]] / book.day_pass);
 }
 
 export function taxBaseBaht(amount: number): number {
@@ -82,20 +132,24 @@ export function formatBaht(amount: number, fractionDigits = 2): string {
   });
 }
 
+/**
+ * Said in place of every figure when the prices cannot be read. ADR 0027: the page does not fall
+ * back to the seeded figures, because a price the administrator has since changed would reappear
+ * every time the database hiccuped — a wrong statement, which is worse than none.
+ */
+export const priceUnavailableNote = "ขณะนี้ยังแสดงราคาไม่ได้ กรุณาลองใหม่อีกครั้งในอีกสักครู่";
+
 /* -------------------------------------------------------------------------------------------- */
 /* Promotions                                                                                    */
 /* -------------------------------------------------------------------------------------------- */
 
-export type PromotionTarget = "vip_monthly" | "vip_yearly" | "day_pass";
+export type PromotionTarget = PriceKey;
 
 /**
  * A promotion carries its own end date rather than overwriting the standing price. ADR 0011: a
  * promotion that is applied by editing the real price needs someone to remember to change it
  * back, and the day they forget is the day it becomes permanent. This one expires on its own.
- *
- * The list is empty because nothing owns it yet. IP-078 has to settle the administrator
- * authorization model before a back-office surface may write here; until then a promotion is a
- * commit, which is at least auditable.
+ * ADR 0027 makes promotions rows an administrator sets; the server hands them in here.
  */
 export type PricePromotion = {
   id: string;
@@ -106,12 +160,14 @@ export type PricePromotion = {
   endsAtIso: string;
 };
 
-export const pricePromotions: readonly PricePromotion[] = [];
-
-export function activePromotion(target: PromotionTarget, now = new Date()): PricePromotion | null {
+export function activePromotion(
+  promotions: readonly PricePromotion[],
+  target: PromotionTarget,
+  now: Date
+): PricePromotion | null {
   const at = now.getTime();
   return (
-    pricePromotions.find((promotion) => {
+    promotions.find((promotion) => {
       const starts = new Date(promotion.startsAtIso).getTime();
       const ends = new Date(promotion.endsAtIso).getTime();
       return promotion.target === target && Number.isFinite(starts) && Number.isFinite(ends) && starts <= at && at < ends;
@@ -119,10 +175,43 @@ export function activePromotion(target: PromotionTarget, now = new Date()): Pric
   );
 }
 
-export function vipPriceNow(period: BillingPeriod, now = new Date()): { standard: number; promotion: PricePromotion | null; payable: number } {
-  const promotion = activePromotion(period === "monthly" ? "vip_monthly" : "vip_yearly", now);
-  const standard = vipPriceBaht[period];
+/** A promotion applies only when it is actually below the standing price. */
+export function vipPriceNow(
+  book: PriceBook,
+  promotions: readonly PricePromotion[],
+  period: BillingPeriod,
+  now: Date
+): { standard: number; promotion: PricePromotion | null; payable: number } {
+  const standard = book[BILLING_KEY[period]];
+  const found = activePromotion(promotions, BILLING_KEY[period], now);
+  const promotion = found && found.promoPriceBaht < standard ? found : null;
   return { standard, promotion, payable: promotion ? promotion.promoPriceBaht : standard };
+}
+
+export type PricingView = {
+  vip: Record<BillingPeriod, { standard: number; promotion: PricePromotion | null; payable: number; perDay: number }>;
+  saving: { baht: number; percent: number };
+  dayPassBaht: number;
+};
+
+/**
+ * Everything the public page shows, resolved once on the server so a promotion window cannot open
+ * between the server render and hydration and leave two different prices on the same screen.
+ *
+ * The per-day line follows what the buyer pays at that moment (ADR 0027 ข้อ 8): during a promotion
+ * it is the promotional price over the period, never the standing price beside a promotional one.
+ * The yearly saving badge stays on the standing prices.
+ */
+export function buildPricingView(book: PriceBook, promotions: readonly PricePromotion[], now: Date): PricingView {
+  const resolve = (period: BillingPeriod) => {
+    const price = vipPriceNow(book, promotions, period, now);
+    return { ...price, perDay: perDayBaht(price.payable, period) };
+  };
+  return {
+    vip: { monthly: resolve("monthly"), yearly: resolve("yearly") },
+    saving: yearlySaving(book),
+    dayPassBaht: book.day_pass
+  };
 }
 
 /* -------------------------------------------------------------------------------------------- */
@@ -216,12 +305,12 @@ export const pricingTiers: readonly PricingTier[] = [
 /**
  * Sold by the day and gone when the day is gone. It is not a membership level, so it is not a
  * column in the comparison and is never divided into a monthly figure to sit beside VIP — that
- * comparison is what made the original 49-baht proposal a plan nobody would ever choose.
+ * comparison is what made the original 49-baht proposal a plan nobody would ever choose. Its price
+ * is the `day_pass` row (ADR 0027), not a field here.
  */
 export const dayPass = {
   name: "บัตรรายวัน แยกแอป",
   summary: "มีงานด่วนชิ้นเดียว ยังไม่พร้อมผูกรายเดือน ซื้อเป็นวัน ใช้เฉพาะแอปที่เลือก",
-  priceBaht: dayPassPriceBaht,
   cta: { label: "สอบถามบัตรรายวัน", href: "/enterprise" }
 } as const;
 

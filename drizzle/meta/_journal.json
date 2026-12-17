@@ -134,6 +134,13 @@
       "when": 1797509053022,
       "tag": "0018_accounts_issuer_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797512467054,
+      "tag": "0019_platform_prices",
+      "breakpoints": true
     }
   ]
 }

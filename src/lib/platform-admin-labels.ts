@@ -31,5 +31,7 @@ export const auditEventLabel: Record<string, string> = {
   "app.announcement_revoked_by_administrator": "ถอนประกาศแอป",
   "app.expected_open_month_set_by_administrator": "ตั้งเดือนที่คาดว่าเปิด",
   "platform.channel_set_by_administrator": "แก้ช่องทางติดต่อ",
+  "price.set_by_administrator": "แก้ราคา",
+  "price.seeded_by_migration": "ใส่ราคาตั้งต้นตอนติดตั้ง",
   "entitlement.changed_by_administrator": "แก้สิทธิ์การใช้งานของลูกค้า"
 };

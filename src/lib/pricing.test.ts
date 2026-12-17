@@ -3,39 +3,45 @@ import { landingNavigationContract } from "@/lib/landing-interactions";
 import { platformApps } from "@/lib/platform";
 import {
   activePromotion,
+  buildPricingView,
   capabilityOrder,
   dayPass,
   dayPassBreakEvenDays,
-  dayPassPriceBaht,
+  formatBaht,
   perDayBaht,
-  pricePromotions,
   pricingCapabilityRows,
   pricingTiers,
   restrictedAccessNote,
+  seededPriceBook,
   taxBaseBaht,
-  vipPriceBaht,
+  validatePriceBook,
   vipPriceNow,
   yearlySaving,
   memberFreeAppsPendingNote,
+  type PriceBook,
   type PricePromotion
 } from "@/lib/pricing";
 
 /**
- * ADR 0011 approved the first price set and required it to live in one place. These tests hold the
- * approved figures and, more usefully, hold the rule that every other figure is derived from them.
- * The previous version of this file asserted that no price existed at all; that assertion did its
- * job by failing the moment a real price arrived.
+ * ADR 0011 approved the first price set; ADR 0027 moved the prices into `platform_prices`, seeded by
+ * migration 0019 with exactly that set. These tests hold the seeded figures (`seededPriceBook`, which
+ * `platform-pricing.test.ts` ties to the SQL) and, more usefully, hold the rule that every other
+ * figure is derived from a price book. The relationships ADR 0011 settled are no longer asserted over
+ * constants — the constants are gone — but enforced at write time by `validatePriceBook`.
  */
+const book = seededPriceBook;
+const NOW = new Date("2026-12-17T05:00:00.000Z");
+
 describe("approved prices", () => {
-  it("states the figures ADR 0011 approved", () => {
-    expect(vipPriceBaht.monthly).toBe(1170);
-    expect(vipPriceBaht.yearly).toBe(10440);
-    expect(dayPassPriceBaht).toBe(49);
+  it("seeds the figures ADR 0011 approved", () => {
+    expect(book.vip_monthly).toBe(1170);
+    expect(book.vip_yearly).toBe(10440);
+    expect(book.day_pass).toBe(49);
   });
 
   it("derives the yearly saving from the two prices instead of repeating a number", () => {
-    const saving = yearlySaving();
-    expect(saving.baht).toBe(vipPriceBaht.monthly * 12 - vipPriceBaht.yearly);
+    const saving = yearlySaving(book);
+    expect(saving.baht).toBe(book.vip_monthly * 12 - book.vip_yearly);
     expect(saving.baht).toBe(3600);
     expect(saving.percent).toBeCloseTo(25.6, 1);
   });
@@ -43,15 +49,15 @@ describe("approved prices", () => {
   it("ties the 29-baht-a-day claim to the yearly cycle and nothing else", () => {
     // 10,440 / 365 = 28.60, which rounds to the 29 in the ad copy. The monthly cycle is 39.00, so
     // showing 29 beside it would quote a price the buyer will not be charged. ADR 0011 forbids it.
-    expect(perDayBaht("yearly")).toBeCloseTo(28.6, 2);
-    expect(Math.round(perDayBaht("yearly"))).toBe(29);
-    expect(perDayBaht("monthly")).toBeCloseTo(39, 2);
-    expect(Math.round(perDayBaht("monthly"))).not.toBe(29);
+    expect(perDayBaht(book.vip_yearly, "yearly")).toBeCloseTo(28.6, 2);
+    expect(Math.round(perDayBaht(book.vip_yearly, "yearly"))).toBe(29);
+    expect(perDayBaht(book.vip_monthly, "monthly")).toBeCloseTo(39, 2);
+    expect(Math.round(perDayBaht(book.vip_monthly, "monthly"))).not.toBe(29);
   });
 
   it("computes the VAT base from the inclusive price", () => {
-    expect(taxBaseBaht(vipPriceBaht.monthly)).toBeCloseTo(1093.46, 2);
-    expect(taxBaseBaht(vipPriceBaht.yearly)).toBeCloseTo(9757.01, 2);
+    expect(taxBaseBaht(book.vip_monthly)).toBeCloseTo(1093.46, 2);
+    expect(taxBaseBaht(book.vip_yearly)).toBeCloseTo(9757.01, 2);
   });
 
   it("keeps every figure out of the tier copy so there is one place to change a price", () => {
@@ -61,11 +67,12 @@ describe("approved prices", () => {
 });
 
 describe("the day pass is a separate product", () => {
-  it("is not a membership tier", () => {
+  it("is not a membership tier and carries no price of its own in source", () => {
     // Priced as a subscription it would be 1,470 a month against VIP's 1,170 for every app, so
-    // nobody would ever choose it. ADR 0011 makes it a pass sold by the day instead.
+    // nobody would ever choose it. ADR 0011 makes it a pass sold by the day instead. ADR 0027 moved
+    // its price to the `day_pass` row, so the copy object must not hold one.
     expect(pricingTiers.map((tier) => tier.id)).not.toContain("day_pass");
-    expect(dayPass.priceBaht).toBe(dayPassPriceBaht);
+    expect(Object.keys(dayPass)).not.toContain("priceBaht");
   });
 
   it("never appears as a column in the tier comparison", () => {
@@ -76,20 +83,64 @@ describe("the day pass is a separate product", () => {
 
   it("costs more per day than either subscription, which is the point of it", () => {
     // The premium is the mechanism: it prices flexibility and pushes a regular user to subscribe.
-    // If someone later "corrects" the pass downward, the reason to subscribe goes with it, so the
-    // ordering is asserted rather than left as a comment nobody reads.
-    expect(dayPassPriceBaht).toBeGreaterThan(perDayBaht("monthly"));
-    expect(perDayBaht("monthly")).toBeGreaterThan(perDayBaht("yearly"));
+    expect(book.day_pass).toBeGreaterThan(perDayBaht(book.vip_monthly, "monthly"));
+    expect(perDayBaht(book.vip_monthly, "monthly")).toBeGreaterThan(perDayBaht(book.vip_yearly, "yearly"));
   });
 
   it("breaks even against VIP monthly at 24 days, above a working month", () => {
     // Recorded so the trade-off stays visible: a weekday-only buyer at 22 days still pays less on
     // passes (1,078) than on VIP (1,170). Raising the pass to 55 would move break-even to 22 and
     // close that gap. The owner chose 49 knowingly; this test makes the consequence surface if
-    // either price moves.
-    expect(dayPassBreakEvenDays("monthly")).toBe(24);
-    expect(22 * dayPassPriceBaht).toBeLessThan(vipPriceBaht.monthly);
-    expect(24 * dayPassPriceBaht).toBeGreaterThan(vipPriceBaht.monthly);
+    // either seeded price moves.
+    expect(dayPassBreakEvenDays(book, "monthly")).toBe(24);
+    expect(22 * book.day_pass).toBeLessThan(book.vip_monthly);
+    expect(24 * book.day_pass).toBeGreaterThan(book.vip_monthly);
+  });
+});
+
+describe("the relationships ADR 0011 settled are enforced when a price is written", () => {
+  it("accepts the seeded book", () => {
+    expect(validatePriceBook(seededPriceBook)).toEqual({ ok: true });
+  });
+
+  it("refuses a day pass that is not the dearest per day", () => {
+    expect(validatePriceBook({ ...book, day_pass: 39 })).toEqual({ ok: false, reason: "day_pass_not_dearest_per_day" });
+  });
+
+  it("refuses a yearly price that is not cheaper per day than monthly", () => {
+    expect(validatePriceBook({ ...book, vip_yearly: 14300 })).toEqual({ ok: false, reason: "yearly_not_cheaper_per_day" });
+  });
+
+  it("refuses a yearly price at or above twelve months, which would turn the saving badge negative", () => {
+    const next: PriceBook = { vip_monthly: 1000, vip_yearly: 12100, day_pass: 49 };
+    expect(validatePriceBook(next)).toEqual({ ok: false, reason: "yearly_not_below_twelve_months" });
+  });
+
+  it.each([0, 1.5, 1_000_001])("refuses %s as an amount", (amount) => {
+    expect(validatePriceBook({ ...book, vip_monthly: amount })).toEqual({ ok: false, reason: "invalid_amount" });
+  });
+});
+
+describe("the public page shows what it showed before the prices moved to the database", () => {
+  it("builds the same figures from the seeded book with no promotion", () => {
+    expect(buildPricingView(seededPriceBook, [], NOW)).toEqual({
+      vip: {
+        monthly: { standard: 1170, promotion: null, payable: 1170, perDay: 39 },
+        yearly: { standard: 10440, promotion: null, payable: 10440, perDay: 10440 / 365 }
+      },
+      saving: { baht: 3600, percent: (3600 / 14040) * 100 },
+      dayPassBaht: 49
+    });
+  });
+
+  it("formats to the six strings the page has always printed", () => {
+    const view = buildPricingView(seededPriceBook, [], NOW);
+    expect(formatBaht(view.vip.monthly.payable)).toBe("1,170.00");
+    expect(formatBaht(view.vip.monthly.perDay, 2)).toBe("39.00");
+    expect(formatBaht(view.vip.yearly.payable)).toBe("10,440.00");
+    expect(formatBaht(view.vip.yearly.perDay, 2)).toBe("28.60");
+    expect(formatBaht(view.saving.baht)).toBe("3,600.00");
+    expect(formatBaht(view.dayPassBaht)).toBe("49.00");
   });
 });
 
@@ -103,21 +154,25 @@ describe("promotions expire on their own", () => {
     endsAtIso: "2026-04-30T00:00:00.000Z"
   };
 
-  const find = (now: Date) =>
-    [promotion].find((p) => new Date(p.startsAtIso) <= now && now < new Date(p.endsAtIso)) ?? null;
-
   it("applies inside the window and stops outside it, without anyone editing the standing price", () => {
-    expect(find(new Date("2026-04-15T00:00:00.000Z"))).not.toBeNull();
-    expect(find(new Date("2026-03-31T23:59:59.000Z"))).toBeNull();
-    expect(find(new Date("2026-04-30T00:00:00.000Z"))).toBeNull();
+    // Calls the real function. The previous version tested a `find` written again inside this file,
+    // so the shipped code could break and the test would stay green.
+    expect(activePromotion([promotion], "vip_yearly", new Date("2026-04-15T00:00:00.000Z"))).toBe(promotion);
+    expect(activePromotion([promotion], "vip_yearly", new Date("2026-03-31T23:59:59.000Z"))).toBeNull();
+    expect(activePromotion([promotion], "vip_yearly", new Date("2026-04-30T00:00:00.000Z"))).toBeNull();
+    expect(activePromotion([promotion], "vip_monthly", new Date("2026-04-15T00:00:00.000Z"))).toBeNull();
   });
 
-  it("ships with no promotion, so the page shows the standing price", () => {
-    expect(pricePromotions).toHaveLength(0);
-    expect(activePromotion("vip_yearly")).toBeNull();
-    const yearly = vipPriceNow("yearly");
-    expect(yearly.payable).toBe(vipPriceBaht.yearly);
+  it("shows the standing price when there is no promotion", () => {
+    const yearly = vipPriceNow(book, [], "yearly", NOW);
+    expect(yearly.payable).toBe(book.vip_yearly);
     expect(yearly.promotion).toBeNull();
+  });
+
+  it("ignores a promotion that is not below the standing price", () => {
+    const notCheaper = { ...promotion, promoPriceBaht: 10440 };
+    const yearly = vipPriceNow(book, [notCheaper], "yearly", new Date("2026-04-15T00:00:00.000Z"));
+    expect(yearly).toEqual({ standard: 10440, promotion: null, payable: 10440 });
   });
 });
 

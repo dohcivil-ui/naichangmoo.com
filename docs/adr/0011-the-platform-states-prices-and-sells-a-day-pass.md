@@ -1,6 +1,6 @@
 # ADR 0011: แพลตฟอร์มประกาศราคา และขายบัตรรายวันเป็นสินค้าแยก
 
-**Status:** Accepted — supersedes the no-numeric-price rule in `docs/requirements/civil-apps-market.md` (rows 15, 61 and 70)
+**Status:** Accepted — supersedes the no-numeric-price rule in `docs/requirements/civil-apps-market.md` (rows 15, 61 and 70) — ที่อยู่ของราคาและช่วงลดราคาถูกแก้โดย ADR 0027
 
 ## Context
 

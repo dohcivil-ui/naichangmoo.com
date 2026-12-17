@@ -121,6 +121,7 @@ describe("the registry", () => {
     "src/server/platform-admin.ts",
     "src/server/app-registry.ts",
     "src/server/platform-channels.ts",
+    "src/server/platform-pricing.ts",
     "src/server/admin/entitlement-admin.ts"
   ];
 

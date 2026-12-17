@@ -4,15 +4,9 @@ import { PlatformFooter } from "@/components/platform/platform-footer";
 import { SiteHeader } from "@/components/platform/site-header";
 import { AccessStatePanel } from "@/components/pricing/access-state-panel";
 import { AccessTiers } from "@/components/pricing/access-tiers";
-import {
-  capabilityOrder,
-  pricingCapabilityRows,
-  pricingTiers,
-  restrictedAccessNote,
-  vipPriceNow,
-  yearlySaving
-} from "@/lib/pricing";
+import { buildPricingView, capabilityOrder, pricingCapabilityRows, pricingTiers, restrictedAccessNote } from "@/lib/pricing";
 import { readAnnouncedApps } from "@/server/app-registry";
+import { readPriceBook } from "@/server/platform-pricing";
 
 export const metadata = {
   title: "การเข้าใช้งานและราคา | นายช่างหมู",
@@ -20,12 +14,22 @@ export const metadata = {
 };
 
 /**
+ * Said explicitly although `SiteHeader` already makes the page dynamic: the prices come from the
+ * database and the promotion window from the clock, so a cached copy would be a stale statement.
+ */
+export const dynamic = "force-dynamic";
+
+/**
  * ADR 0014. Nothing on this page names an app unless an administrator announced it, and when the
  * registry cannot be read the page names none at all — the card falls back to one sentence and the
  * restricted-app footnote disappears entirely rather than becoming a vaguer version of itself.
+ *
+ * ADR 0027 applies the same rule to prices: when they cannot be read the page states no figure,
+ * says one sentence in place of the price, and still renders everything else.
  */
 export default async function PricingPage() {
-  const rows = pricingCapabilityRows();
+  const now = new Date();
+  const rows = pricingCapabilityRows(now);
   const registry = await readAnnouncedApps();
   const announced = registry.ok ? registry.apps : null;
   const memberFreeApps = announced?.filter((app) => app.access === "member_free") ?? null;
@@ -34,7 +38,8 @@ export default async function PricingPage() {
   );
   // Resolved here rather than in the client component so a promotion window cannot open between
   // the server render and hydration and leave two different prices on the same screen.
-  const vip = { monthly: vipPriceNow("monthly"), yearly: vipPriceNow("yearly") };
+  const priced = await readPriceBook(now);
+  const pricing = priced.ok ? buildPricingView(priced.book, priced.promotions, now) : null;
 
   return (
     <main className="site-shell">
@@ -57,7 +62,7 @@ export default async function PricingPage() {
 
           <div className="access-layout">
             <div className="access-main">
-              <AccessTiers tiers={pricingTiers} vip={vip} saving={yearlySaving()} memberFreeApps={memberFreeApps} />
+              <AccessTiers tiers={pricingTiers} pricing={pricing} memberFreeApps={memberFreeApps} />
             </div>
 
             <AccessStatePanel />

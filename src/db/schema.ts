@@ -810,6 +810,27 @@ export const platformChannels = pgTable("platform_channels", {
   updatedAt
 }, (table) => [uniqueIndex("platform_channels_key_unique").on(table.key)]);
 
+/**
+ * ราคาปกติของแพลตฟอร์ม (IP-085, ADR 0027) — สามแถว หนึ่งแถวต่อรายการ เป็นที่อยู่เดียวของราคาที่หน้า
+ * `/pricing` แสดง อ่านและเขียนผ่าน `src/server/platform-pricing.ts` เท่านั้น · ค่าตั้งต้นมาจาก
+ * migration 0019 (ราคาที่ ADR 0011 อนุมัติ) · จำนวนเต็มบาท รวม VAT แล้ว
+ *
+ * ชื่อ `platformPrices` ตั้งใจให้ห่างจาก `priceSets` / `priceObservations` ซึ่งเป็นราคาวัสดุของลูกค้า
+ * และเป็นตารางปิดของหลังบ้าน
+ */
+export const platformPrices = pgTable("platform_prices", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull(),
+  amountBaht: integer("amount_baht").notNull(),
+  updatedBy: text("updated_by").references(() => users.id),
+  createdAt,
+  updatedAt
+}, (table) => [
+  uniqueIndex("platform_prices_key_unique").on(table.key),
+  check("platform_prices_key_known", sql`${table.key} IN ('vip_monthly', 'vip_yearly', 'day_pass')`),
+  check("platform_prices_amount_range", sql`${table.amountBaht} BETWEEN 1 AND 1000000`)
+]);
+
 // Portable fixed-window rate-limit counter. One row per (scope, identifier, window)
 // so abuse controls work identically on Vercel and the VPS without extra infrastructure.
 export const rateLimitCounters = pgTable("rate_limit_counters", {
@@ -903,6 +924,7 @@ export const schema = {
   auditEvents,
   platformAdministrators,
   platformChannels,
+  platformPrices,
   rateLimitCounters,
   assistantProposals
 };
