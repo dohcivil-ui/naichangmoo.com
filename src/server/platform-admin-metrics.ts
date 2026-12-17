@@ -1,4 +1,5 @@
 import { count, eq, isNull, ne, sql } from "drizzle-orm";
+import { platformAuditPredicate } from "@/server/admin/audit-log";
 import { getDb } from "@/db";
 import {
   appEntitlements,
@@ -100,9 +101,10 @@ export async function readRecentPlatformAudit(limit = 8): Promise<RecentAuditEve
         createdAt: auditEvents.createdAt
       })
       .from(auditEvents)
-      // Platform-level events carry no organization. Anything scoped to one is a customer's work
-      // and is not this surface's business, so it is filtered out rather than merely unshown.
-      .where(isNull(auditEvents.organizationId))
+      // ตัวกรองเดียวกับหน้า /admin/audit (IP-244): รายการอนุญาตตามประเภทเหตุการณ์ของผู้ดูแล
+      // ดูแค่ว่าองค์กรว่างไม่พอ เพราะ `ai.*` ของสมาชิกที่ยังไม่มีองค์กรก็มีองค์กรว่าง
+      // งานของลูกค้าจึงถูกกรองออกที่ชั้นข้อมูล ไม่ใช่แค่ไม่แสดง
+      .where(platformAuditPredicate(null))
       .orderBy(sql`${auditEvents.createdAt} desc`)
       .limit(limit);
   } catch {
