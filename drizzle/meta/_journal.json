@@ -127,6 +127,13 @@
       "when": 1788794541123,
       "tag": "0017_colossal_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797509053022,
+      "tag": "0018_accounts_issuer_nullable",
+      "breakpoints": true
     }
   ]
 }

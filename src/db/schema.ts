@@ -81,13 +81,13 @@ export const sessions = pgTable("sessions", {
 export const accounts = pgTable("accounts", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
-  // better-auth 1.7 scopes an account's identity by the issuer that vouched for it, and looks a
-  // returning member up by (issuer, account_id) rather than by (provider_id, account_id). The
-  // column is required by the library, not optional decoration: without it the Drizzle adapter
-  // cannot resolve the field and emits a WHERE clause with the column name missing, so every
-  // OAuth callback fails at the database. `provider_id` stays because it names which configured
-  // provider was used, which is our own concern; the issuer is Google's claim about itself.
-  issuer: text("issuer").notNull(),
+  // Who vouched for the account (e.g. https://accounts.google.com). better-auth 1.7.1 looked members
+  // up by (issuer, account_id) and required this column; 1.7.7 went back to (provider_id, account_id)
+  // and no longer writes it, so new rows arrive with NULL. Migration 0018 dropped NOT NULL so sign-up
+  // keeps working (2026-12-17). The column and its existing values stay on purpose: if the site ever
+  // rolls back to 1.7.1, rows written by 1.7.7 must have their issuer filled in first (see
+  // docs/plans/2026-12-17-magic-link-sign-in.md, "ถอยกลับ"). Do not drop it without that plan.
+  issuer: text("issuer"),
   providerId: text("provider_id").notNull(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   accessToken: text("access_token"),

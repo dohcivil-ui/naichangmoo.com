@@ -33,7 +33,12 @@ RUN pnpm build
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
-RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs
+# ถอดตัวจัดการแพ็กเกจที่มากับ image ของ Node ออก (2026-12-17) — ตอนรันใช้แค่ `node server.js` และ healthcheck
+# ก็เรียก `node` ตรง ๆ · npm ที่ติดมามี cross-spawn, minimatch, brace-expansion รุ่นที่มีช่องโหว่ซ่อนอยู่ข้างใน
+# ซึ่งเว็บไม่เคยเรียกใช้ แต่ยังนอนอยู่ใน image · ไม่มีของก็ไม่ต้องคอยไล่อัปเกรด
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
