@@ -1,0 +1,840 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "kind": "circular",
+    "issuer": "คณะกรรมการวินิจฉัยปัญหาการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ กรมบัญชีกลาง",
+    "documentNumber": "กค (กวจ) 0405.3/ว 651",
+    "documentDateBE": "2568-09-26",
+    "subject": "แนวทางการปรับลดราคาในแบบแสดงรายการ ปริมาณงาน และราคา",
+    "signedBy": "นางแพตริเซีย มงคลวนิช อธิบดีกรมบัญชีกลาง ปฏิบัติราชการแทน ปลัดกระทรวงการคลัง ประธานกรรมการวินิจฉัย",
+    "supersedes": {
+      "documentNumber": "ว 232",
+      "documentDateBE": "2568-04-08"
+    },
+    "url": "https://dps.wu.ac.th/wp-content/uploads/2025/10/651.pdf",
+    "sha256": "a54c1ba1424a9ac03675b800120ae39a34f1d353099a48bc2d0c3c5e91b08009",
+    "pageCount": 13,
+    "contentPages": "1-3 หนังสือ · 5-8 สิ่งที่ส่งมาด้วย 1 · 10-13 สิ่งที่ส่งมาด้วย 2",
+    "extractionNote": "ไฟล์เป็นภาพสแกน ไม่มีชั้นข้อความ ถอดด้วยการอ่านภาพและคำนวณซ้ำเทียบตัวอย่าง · ไม่เก็บ PDF ใน repo"
+  },
+  "reviewedBy": null,
+  "reviewNote": "ยังไม่มีผู้มีคุณวุฒิรับรอง เจ้าของงานตัดสิน 2026-12-17 ว่าไม่ล็อกรอผู้รับรอง แต่หน้าจอต้องมีหมายเหตุให้ตรวจกับเจ้าหน้าที่พัสดุ",
+  "quotes": {
+    "clause_1_2_2": "ให้หน่วยงานของรัฐปรับราคาทุกรายการในแบบแสดงรายการ ปริมาณงาน และราคา โดยเทียบกับราคากลางในการจัดซื้อจัดจ้างครั้งนั้น (สิ่งที่ส่งมาด้วย 1) และให้นำรายละเอียดในการปรับลดราคาในแบบแสดงรายการ ปริมาณงาน และราคา ไปเป็นเอกสารแนบท้ายของสัญญาด้วย (สิ่งที่ส่งมาด้วย 2)",
+    "special_expense": "หากโครงการใดมีรายการค่าใช้จ่ายพิเศษ หน่วยงานของรัฐมิต้องนำรายการค่าใช้จ่ายพิเศษมาปรับลดราคาแต่อย่างใด",
+    "difference_note": "ส่วนต่างนี้ให้ปรับเพิ่ม/ลด ในรายการใดรายการหนึ่งได้ตามความเหมาะสม ยกเว้น รายการค่าใช้จ่ายพิเศษตามข้อกำหนด ทั้งนี้ วงเงินรวมของการปรับลดราคาจะต้องเท่ากับราคาตามคำเสนอของผู้ชนะการจัดซื้อจัดจ้าง",
+    "scope": "แนวทางการปฏิบัตินี้ให้มีผลใช้บังคับกับงานจ้างก่อสร้างที่หน่วยงานของรัฐประกาศผลผู้ชนะการจัดซื้อจัดจ้างหรือผู้ที่ได้รับการคัดเลือกแล้ว แต่ยังมิได้ลงนามในสัญญา"
+  },
+  "method": {
+    "percentDecimals": 2,
+    "percentRounding": "truncate",
+    "reducedRounding": "truncate",
+    "unitPriceRounding": "truncate",
+    "centralRounding": "half_up",
+    "southernUpliftPercent": 5,
+    "southernUpliftRounding": "half_up",
+    "roundingEvidence": "หนังสือไม่ได้เขียนกติกาปัดเศษเป็นถ้อยคำ กติกานี้อนุมานจากตัวเลขในตัวอย่างของสิ่งที่ส่งมาด้วย 1: 1.5789 พิมพ์เป็น 1.57 · 1,007,360 × 0.9843 = 991,544.448 พิมพ์ 991,544.44 · 247,886.11 ÷ 60 = 4,131.435 พิมพ์ 4,131.43 · 53,868 × 1.3607 = 73,298.1876 พิมพ์ 73,298.19"
+  },
+  "recalculated": [
+    {
+      "clause": "1.2.4 (1)",
+      "summary": "ราคาของผู้ชนะต่ำกว่าราคากลางที่คำนวณใหม่ และต่ำกว่าวงเงินที่จะจ้าง",
+      "follow": [
+        "1.2.2",
+        "1.2.3"
+      ]
+    },
+    {
+      "clause": "1.2.4 (2)",
+      "summary": "ราคาของผู้ชนะสูงกว่าราคากลางที่คำนวณใหม่ และสูงกว่าวงเงินที่จะจ้าง ให้คณะกรรมการต่อรองราคา",
+      "follow": [
+        "1.2.4 (2.1)",
+        "1.2.4 (2.2)",
+        "1.2.4 (2.3)"
+      ]
+    },
+    {
+      "clause": "1.2.4 (2.1)",
+      "summary": "ผู้ชนะยอมลดราคาต่ำกว่าราคากลางที่คำนวณใหม่ และต่ำกว่าวงเงินที่จะจ้าง",
+      "follow": [
+        "1.2.2",
+        "1.2.3"
+      ]
+    },
+    {
+      "clause": "1.2.4 (2.2)",
+      "summary": "ผู้ชนะยอมลดราคาเท่ากับราคากลางและวงเงินที่จะจ้าง",
+      "follow": [
+        "1.2.3"
+      ]
+    },
+    {
+      "clause": "1.2.4 (2.3)",
+      "summary": "ผู้ชนะไม่ยอมลดราคา หรือลดแล้วยังสูงกว่าวงเงินที่จะจ้าง ให้ยกเลิกการจัดซื้อจัดจ้างครั้งนั้น",
+      "follow": []
+    }
+  ],
+  "examples": [
+    {
+      "id": "building",
+      "page": 5,
+      "title": "ตัวอย่างงานก่อสร้างอาคาร",
+      "titlesAbbreviated": true,
+      "southernBorder": false,
+      "bid": "24800000.00",
+      "budget": "27000000.00",
+      "rows": [
+        {
+          "kind": "group",
+          "id": "g1",
+          "no": "1",
+          "title": "งานก่อสร้างอาคาร"
+        },
+        {
+          "kind": "subgroup",
+          "id": "s11",
+          "no": "1.1",
+          "title": "งานโครงสร้างวิศวกรรม"
+        },
+        {
+          "kind": "heading",
+          "id": "h111",
+          "no": "",
+          "title": "งานโครงสร้างหลังคา ผนังกันสาดเหล็ก ประกอบติดตั้ง ทาสี"
+        },
+        {
+          "kind": "item",
+          "id": "i01",
+          "no": "",
+          "title": "เสาเหล็กกล่อง",
+          "unit": "ท่อน",
+          "quantity": "100",
+          "cost": "5000000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i02",
+          "no": "",
+          "title": "คอนกรีตหุ้มฐานเสา",
+          "unit": "ต้น",
+          "quantity": "50",
+          "cost": "1000000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i03",
+          "no": "",
+          "title": "หลังคาโพลีคาร์บอเนต",
+          "unit": "ม.",
+          "quantity": "80",
+          "cost": "800000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i04",
+          "no": "",
+          "title": "ค่าแรงติดตั้งหลังคา",
+          "unit": "ม.",
+          "quantity": "80",
+          "cost": "10000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "heading",
+          "id": "h112",
+          "no": "",
+          "title": "งานติดตั้งแผ่นหลังคา Metalsheet"
+        },
+        {
+          "kind": "item",
+          "id": "i05",
+          "no": "",
+          "title": "แผ่นปิดครอบ",
+          "unit": "ม.",
+          "quantity": "80",
+          "cost": "200000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i06",
+          "no": "",
+          "title": "แผ่นโปร่งแสง Sklight",
+          "unit": "ม.",
+          "quantity": "40",
+          "cost": "200000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i07",
+          "no": "",
+          "title": "สกรู",
+          "unit": "ตร.ม.",
+          "quantity": "100",
+          "cost": "10000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i08",
+          "no": "",
+          "title": "โดมอลูมิเนียม",
+          "unit": "ตัว",
+          "quantity": "100",
+          "cost": "10000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "subgroup",
+          "id": "s12",
+          "no": "1.2",
+          "title": "งานสถาปัตยกรรม"
+        },
+        {
+          "kind": "item",
+          "id": "i09",
+          "no": "",
+          "title": "แผงกั้นห้อง",
+          "unit": "ชุด",
+          "quantity": "100",
+          "cost": "4000000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i10",
+          "no": "",
+          "title": "บานปิดช่องเซอร์วิซ",
+          "unit": "ชุด",
+          "quantity": "50",
+          "cost": "1000000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i11",
+          "no": "",
+          "title": "ทาสีรั้ว",
+          "unit": "ตร.ม.",
+          "quantity": "200",
+          "cost": "500000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "subgroup",
+          "id": "s13",
+          "no": "1.3",
+          "title": "งานระบบสุขาภิบาลและระบบดับเพลิง"
+        },
+        {
+          "kind": "heading",
+          "id": "h131",
+          "no": "",
+          "title": "งานติดตั้งรางน้ำฝนไวนิล VG หรือ SCG สีเทา"
+        },
+        {
+          "kind": "item",
+          "id": "i12",
+          "no": "",
+          "title": "รางน้ำ",
+          "unit": "ท่อน",
+          "quantity": "50",
+          "cost": "1000000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i13",
+          "no": "",
+          "title": "ตะขอแขวนราง",
+          "unit": "ตัว",
+          "quantity": "200",
+          "cost": "300000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i14",
+          "no": "",
+          "title": "ตัวต่อราง",
+          "unit": "ตัว",
+          "quantity": "50",
+          "cost": "500000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i15",
+          "no": "",
+          "title": "ฝาปิดปลายราง",
+          "unit": "ตัว",
+          "quantity": "80",
+          "cost": "200000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i16",
+          "no": "",
+          "title": "ท่อกลม",
+          "unit": "ตัว",
+          "quantity": "60",
+          "cost": "200000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i17",
+          "no": "",
+          "title": "ข้องอ 90",
+          "unit": "ตัว",
+          "quantity": "80",
+          "cost": "100000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i18",
+          "no": "",
+          "title": "ตัวล็อกท่อ",
+          "unit": "ตัว",
+          "quantity": "100",
+          "cost": "500000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i19",
+          "no": "",
+          "title": "ซิลิโคน",
+          "unit": "หลอด",
+          "quantity": "80",
+          "cost": "200000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i20",
+          "no": "",
+          "title": "ค่าแรงติดตั้งรางน้ำ",
+          "unit": "ม.",
+          "quantity": "200",
+          "cost": "500000.00",
+          "factor": "1.2592",
+          "special": false
+        },
+        {
+          "kind": "group",
+          "id": "g2",
+          "no": "2",
+          "title": "งานครุภัณฑ์จัดซื้อ"
+        },
+        {
+          "kind": "item",
+          "id": "i21",
+          "no": "2.1",
+          "title": "โต๊ะ",
+          "unit": "ตัว",
+          "quantity": "50",
+          "cost": "2000000.00",
+          "factor": "1.0700",
+          "special": false
+        },
+        {
+          "kind": "item",
+          "id": "i22",
+          "no": "2.2",
+          "title": "เก้าอี้",
+          "unit": "ตัว",
+          "quantity": "50",
+          "cost": "1500000.00",
+          "factor": "1.0700",
+          "special": false
+        },
+        {
+          "kind": "group",
+          "id": "g3",
+          "no": "3",
+          "title": "ค่าใช้จ่ายพิเศษตามข้อกำหนด"
+        },
+        {
+          "kind": "item",
+          "id": "i23",
+          "no": "3.1",
+          "title": "ค่าใช้จ่ายอุปกรณ์เครื่องจักรกลพิเศษ",
+          "unit": "งาน",
+          "quantity": "1",
+          "cost": "500000.00",
+          "factor": "1.0000",
+          "special": true
+        },
+        {
+          "kind": "item",
+          "id": "i24",
+          "no": "3.2",
+          "title": "ค่าใช้จ่ายนั่งร้านพิเศษ",
+          "unit": "งาน",
+          "quantity": "1",
+          "cost": "500000.00",
+          "factor": "1.0000",
+          "special": true
+        }
+      ],
+      "expected": {
+        "centralTotal": "25181816.00",
+        "specialTotal": "1000000.00",
+        "netCentral": "24181816.00",
+        "netBid": "23800000.00",
+        "difference": "381816.00",
+        "percent": "1.57",
+        "multiplier": "0.9843",
+        "sumBeforeDelta": "24802161.44",
+        "delta": "-2161.44",
+        "receiverRowId": "i01",
+        "reducedTotal": "24800000.00",
+        "items": {
+          "i01": {
+            "central": "6296000.00",
+            "reduced": "6194991.36",
+            "unitPrice": "61949.91"
+          },
+          "i02": {
+            "central": "1259200.00",
+            "reduced": "1239430.56",
+            "unitPrice": "24788.61"
+          },
+          "i03": {
+            "central": "1007360.00",
+            "reduced": "991544.44",
+            "unitPrice": "12394.30"
+          },
+          "i04": {
+            "central": "12592.00",
+            "reduced": "12394.30",
+            "unitPrice": "154.92"
+          },
+          "i05": {
+            "central": "251840.00",
+            "reduced": "247886.11",
+            "unitPrice": "3098.57"
+          },
+          "i06": {
+            "central": "251840.00",
+            "reduced": "247886.11",
+            "unitPrice": "6197.15"
+          },
+          "i07": {
+            "central": "12592.00",
+            "reduced": "12394.30",
+            "unitPrice": "123.94"
+          },
+          "i08": {
+            "central": "12592.00",
+            "reduced": "12394.30",
+            "unitPrice": "123.94"
+          },
+          "i09": {
+            "central": "5036800.00",
+            "reduced": "4957722.24",
+            "unitPrice": "49577.22"
+          },
+          "i10": {
+            "central": "1259200.00",
+            "reduced": "1239430.56",
+            "unitPrice": "24788.61"
+          },
+          "i11": {
+            "central": "629600.00",
+            "reduced": "619715.28",
+            "unitPrice": "3098.57"
+          },
+          "i12": {
+            "central": "1259200.00",
+            "reduced": "1239430.56",
+            "unitPrice": "24788.61"
+          },
+          "i13": {
+            "central": "377760.00",
+            "reduced": "371829.16",
+            "unitPrice": "1859.14"
+          },
+          "i14": {
+            "central": "629600.00",
+            "reduced": "619715.28",
+            "unitPrice": "12394.30"
+          },
+          "i15": {
+            "central": "251840.00",
+            "reduced": "247886.11",
+            "unitPrice": "3098.57"
+          },
+          "i16": {
+            "central": "251840.00",
+            "reduced": "247886.11",
+            "unitPrice": "4131.43"
+          },
+          "i17": {
+            "central": "125920.00",
+            "reduced": "123943.05",
+            "unitPrice": "1549.28"
+          },
+          "i18": {
+            "central": "629600.00",
+            "reduced": "619715.28",
+            "unitPrice": "6197.15"
+          },
+          "i19": {
+            "central": "251840.00",
+            "reduced": "247886.11",
+            "unitPrice": "3098.57"
+          },
+          "i20": {
+            "central": "629600.00",
+            "reduced": "619715.28",
+            "unitPrice": "3098.57"
+          },
+          "i21": {
+            "central": "2140000.00",
+            "reduced": "2106402.00",
+            "unitPrice": "42128.04"
+          },
+          "i22": {
+            "central": "1605000.00",
+            "reduced": "1579801.50",
+            "unitPrice": "31596.03"
+          },
+          "i23": {
+            "central": "500000.00",
+            "reduced": "500000.00",
+            "unitPrice": "500000.00"
+          },
+          "i24": {
+            "central": "500000.00",
+            "reduced": "500000.00",
+            "unitPrice": "500000.00"
+          }
+        },
+        "subtotals": {
+          "s11": {
+            "central": "9104016.00",
+            "reduced": "8958921.48"
+          },
+          "s12": {
+            "central": "6925600.00",
+            "reduced": "6816868.08"
+          },
+          "s13": {
+            "central": "4407200.00",
+            "reduced": "4338006.94"
+          },
+          "g1": {
+            "central": "20436816.00",
+            "reduced": "20113796.50"
+          },
+          "g2": {
+            "central": "3745000.00",
+            "reduced": "3686203.50"
+          },
+          "g3": {
+            "central": "1000000.00",
+            "reduced": "1000000.00"
+          }
+        }
+      }
+    },
+    {
+      "id": "building-southern-border",
+      "page": 6,
+      "title": "ตัวอย่างงานก่อสร้างอาคาร กรณีงานก่อสร้างใน 3 จังหวัดชายแดนภาคใต้",
+      "titlesAbbreviated": true,
+      "southernBorder": true,
+      "bid": "24800000.00",
+      "budget": "27000000.00",
+      "rowsFrom": "building",
+      "expected": {
+        "centralTotal": "26440906.80",
+        "specialTotal": "1050000.00",
+        "netCentral": "25390906.80",
+        "netBid": "23750000.00",
+        "difference": "1640906.80",
+        "percent": "6.46",
+        "multiplier": "0.9354",
+        "sumBeforeDelta": "24800654.15",
+        "delta": "-654.15",
+        "receiverRowId": "i01",
+        "reducedTotal": "24800000.00",
+        "items": {
+          "i01": {
+            "central": "6610800.00",
+            "reduced": "6183088.17",
+            "unitPrice": "61830.88",
+            "baseCentral": "6296000.00"
+          },
+          "i02": {
+            "central": "1322160.00",
+            "reduced": "1236748.46",
+            "unitPrice": "24734.96",
+            "baseCentral": "1259200.00"
+          },
+          "i03": {
+            "central": "1057728.00",
+            "reduced": "989398.77",
+            "unitPrice": "12367.48",
+            "baseCentral": "1007360.00"
+          },
+          "i04": {
+            "central": "13221.60",
+            "reduced": "12367.48",
+            "unitPrice": "154.59",
+            "baseCentral": "12592.00"
+          },
+          "i05": {
+            "central": "264432.00",
+            "reduced": "247349.69",
+            "unitPrice": "3091.87",
+            "baseCentral": "251840.00"
+          },
+          "i06": {
+            "central": "264432.00",
+            "reduced": "247349.69",
+            "unitPrice": "6183.74",
+            "baseCentral": "251840.00"
+          },
+          "i07": {
+            "central": "13221.60",
+            "reduced": "12367.48",
+            "unitPrice": "123.67",
+            "baseCentral": "12592.00"
+          },
+          "i08": {
+            "central": "13221.60",
+            "reduced": "12367.48",
+            "unitPrice": "123.67",
+            "baseCentral": "12592.00"
+          },
+          "i09": {
+            "central": "5288640.00",
+            "reduced": "4946993.85",
+            "unitPrice": "49469.93",
+            "baseCentral": "5036800.00"
+          },
+          "i10": {
+            "central": "1322160.00",
+            "reduced": "1236748.46",
+            "unitPrice": "24734.96",
+            "baseCentral": "1259200.00"
+          },
+          "i11": {
+            "central": "661080.00",
+            "reduced": "618374.23",
+            "unitPrice": "3091.87",
+            "baseCentral": "629600.00"
+          },
+          "i12": {
+            "central": "1322160.00",
+            "reduced": "1236748.46",
+            "unitPrice": "24734.96",
+            "baseCentral": "1259200.00"
+          },
+          "i13": {
+            "central": "396648.00",
+            "reduced": "371024.53",
+            "unitPrice": "1855.12",
+            "baseCentral": "377760.00"
+          },
+          "i14": {
+            "central": "661080.00",
+            "reduced": "618374.23",
+            "unitPrice": "12367.48",
+            "baseCentral": "629600.00"
+          },
+          "i15": {
+            "central": "264432.00",
+            "reduced": "247349.69",
+            "unitPrice": "3091.87",
+            "baseCentral": "251840.00"
+          },
+          "i16": {
+            "central": "264432.00",
+            "reduced": "247349.69",
+            "unitPrice": "4122.49",
+            "baseCentral": "251840.00"
+          },
+          "i17": {
+            "central": "132216.00",
+            "reduced": "123674.84",
+            "unitPrice": "1545.93",
+            "baseCentral": "125920.00"
+          },
+          "i18": {
+            "central": "661080.00",
+            "reduced": "618374.23",
+            "unitPrice": "6183.74",
+            "baseCentral": "629600.00"
+          },
+          "i19": {
+            "central": "264432.00",
+            "reduced": "247349.69",
+            "unitPrice": "3091.87",
+            "baseCentral": "251840.00"
+          },
+          "i20": {
+            "central": "661080.00",
+            "reduced": "618374.23",
+            "unitPrice": "3091.87",
+            "baseCentral": "629600.00"
+          },
+          "i21": {
+            "central": "2247000.00",
+            "reduced": "2101843.80",
+            "unitPrice": "42036.87",
+            "baseCentral": "2140000.00"
+          },
+          "i22": {
+            "central": "1685250.00",
+            "reduced": "1576382.85",
+            "unitPrice": "31527.65",
+            "baseCentral": "1605000.00"
+          },
+          "i23": {
+            "central": "525000.00",
+            "reduced": "525000.00",
+            "unitPrice": "525000.00",
+            "baseCentral": "500000.00"
+          },
+          "i24": {
+            "central": "525000.00",
+            "reduced": "525000.00",
+            "unitPrice": "525000.00",
+            "baseCentral": "500000.00"
+          }
+        },
+        "subtotals": {
+          "s11": {
+            "central": "9559216.80",
+            "reduced": "8941037.22"
+          },
+          "s12": {
+            "central": "7271880.00",
+            "reduced": "6802116.54"
+          },
+          "s13": {
+            "central": "4627560.00",
+            "reduced": "4328619.59"
+          },
+          "g1": {
+            "central": "21458656.80",
+            "reduced": "20071773.35"
+          },
+          "g2": {
+            "central": "3932250.00",
+            "reduced": "3678226.65"
+          },
+          "g3": {
+            "central": "1050000.00",
+            "reduced": "1050000.00"
+          }
+        }
+      }
+    },
+    {
+      "id": "road",
+      "page": 7,
+      "title": "ตัวอย่างงานก่อสร้างทาง สะพาน และท่อเหลี่ยม",
+      "bid": "2200000.00",
+      "budget": "2400000.00",
+      "summary": {
+        "centralTotal": "2376181.32",
+        "specialTotal": "500000.00",
+        "netCentral": "1876181.32",
+        "netBid": "1700000.00",
+        "difference": "176181.32",
+        "percent": "9.39",
+        "multiplier": "0.9061"
+      },
+      "lines": [
+        {
+          "cost": "1970.00",
+          "factor": "1.3607",
+          "quantity": "1000",
+          "central": "2680.58",
+          "reduced": "2428.87",
+          "unitPrice": "2.42"
+        },
+        {
+          "cost": "34320.00",
+          "factor": "1.3607",
+          "quantity": "3000",
+          "central": "46699.22",
+          "reduced": "42314.16",
+          "unitPrice": "14.10"
+        },
+        {
+          "cost": "53868.00",
+          "factor": "1.3607",
+          "quantity": "150",
+          "central": "73298.19",
+          "reduced": "66415.48",
+          "unitPrice": "442.76"
+        }
+      ]
+    },
+    {
+      "id": "irrigation",
+      "page": 8,
+      "title": "ตัวอย่างงานก่อสร้างชลประทาน",
+      "bid": "3000000.00",
+      "budget": "3200000.00",
+      "summary": {
+        "centralTotal": "3109714.96",
+        "specialTotal": "500000.00",
+        "netCentral": "2609714.96",
+        "netBid": "2500000.00",
+        "difference": "109714.96",
+        "percent": "4.20",
+        "multiplier": "0.9580"
+      },
+      "lines": [
+        {
+          "cost": "1958.40",
+          "factor": "1.3357",
+          "quantity": "720",
+          "central": "2615.83",
+          "reduced": "2505.96",
+          "unitPrice": "3.48"
+        },
+        {
+          "cost": "15016.68",
+          "factor": "1.3357",
+          "quantity": "252",
+          "central": "20057.78",
+          "reduced": "19215.35",
+          "unitPrice": "76.25"
+        }
+      ]
+    }
+  ]
+}

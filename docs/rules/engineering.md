@@ -61,6 +61,12 @@ The quotation request form may collect organization requirements and a contact c
 และ checksum ของไฟล์ต้นทาง ค่าที่ไม่มีที่มาครบห้ามเข้าการคำนวณ และชุดข้อมูลที่ยังไม่มีผู้มีคุณวุฒิรับรอง
 ต้องประกาศสถานะนั้นออกมาให้ผู้เรียกปฏิเสธได้
 
+การปรับลดราคา BOQ ยึดหนังสือ กค (กวจ) 0405.3/ว 651 ลงวันที่ 26 กันยายน 2568 ซึ่งแทน ว 232
+ร้อยละ ราคาที่ปรับลด และราคาต่อหน่วย **ตัดทิ้ง** ที่ 2 ตำแหน่ง ส่วนราคากลางของรายการ (ค่างานต้นทุน × Factor F)
+และการบวกร้อยละ 5 ของงานใน 3 จังหวัดชายแดนภาคใต้ **ปัดปกติ** กติกานี้อนุมานจากตัวอย่างในสิ่งที่ส่งมาด้วย 1
+ไม่ใช่ถ้อยคำในหนังสือ หลักฐานอยู่ที่ `method.roundingEvidence` ของ `src/data/cgd/cgd-w651-be2568.json` และ golden test
+ใน `src/lib/w651-reduction.test.ts` ชุดข้อมูลยังไม่มีผู้รับรอง หน้าจอจึงต้องมีหมายเหตุให้ตรวจกับเจ้าหน้าที่พัสดุ
+
 ## Hermes pilot
 
 Hermes only handles `takeoff_evidence_review` jobs. It produces a non-authoritative review summary. Any mutation or external effect needs an explicit approval gate in the application; it is prohibited in the pilot worker.
