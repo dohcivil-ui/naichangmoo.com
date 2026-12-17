@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BoqReductionDocument } from "@/components/boq-reduction/boq-reduction-document";
 import { Button } from "@/components/platform/button";
 import { formatBaht, parseBaht } from "@/lib/thai-baht";
+import { buildReductionSheet } from "@/lib/w651-export";
 import { MAX_ROWS, parseBoqPaste, parseFactor, toW651Rows, type DraftRow, type InputIssue } from "@/lib/w651-input";
 import {
   centralFromCost,
@@ -32,6 +34,7 @@ import {
   type BoqReductionSnapshot,
   type RecalculatedOutcome
 } from "@/lib/w651-storage";
+import { buildXlsx } from "@/lib/xlsx-writer";
 
 /**
  * หน้าทำงานของแอปปรับลดราคา BOQ ตามหนังสือ ว 651
@@ -63,6 +66,11 @@ const SOURCE_LINE = `หนังสือ ${w651Source.documentNumber} ลง�
 const signedBaht = (satang: bigint) => formatBaht(satang).replace(/^-/, "−");
 
 const newId = () => crypto.randomUUID();
+
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** รอฟอนต์ TH Sarabun New ให้พร้อมก่อน ไม่งั้นหน้าแรกของกระดาษพิมพ์ด้วยฟอนต์สำรอง (แบบ work-plan-document) */
+const printDocument = () => void document.fonts.ready.then(() => window.print());
 
 const blankRow = (kind: DraftRow["kind"]): DraftRow => ({
   id: newId(),
@@ -343,6 +351,35 @@ function BoqReductionBoard({
 
   const receiverLine = result?.lines.find((line) => line.kind === "item" && line.id === result.receiverRowId);
 
+  // ---- เอกสารและไฟล์ ----------------------------------------------------------
+
+  const documentProject = {
+    name: project.name,
+    agency: project.agency,
+    contractor: project.contractor,
+    budgetSatang: budgetParsed.ok ? budgetParsed.satang : null
+  };
+
+  const exportExcel = (ready: ReductionResult) => {
+    const bytes = buildXlsx(buildReductionSheet(ready, documentProject, w651Source));
+    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: XLSX_TYPE }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "boq-reduction-w651.xlsx";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // คืนหน่วยความจำหลังเบราว์เซอร์เริ่มดาวน์โหลดแล้ว
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const outputActions = (ready: ReductionResult) => (
+    <div className="work-plan__row-actions">
+      <Button tone="primary" type="button" onClick={printDocument}>พิมพ์ A4</Button>
+      <Button tone="quiet" type="button" onClick={() => exportExcel(ready)}>ส่งออก Excel</Button>
+    </div>
+  );
+
   // ---- ข้อ 1.2.4 ------------------------------------------------------------
 
   const tableCentralTotal = converted.rows.reduce(
@@ -551,7 +588,10 @@ function BoqReductionBoard({
 
           <Panel eyebrow="ตามข้อ 1.2.2 ของหนังสือ" title="ผลการปรับลด">
             {result ? (
-              <ResultView result={result} receiverLabel={receiverLine && receiverLine.kind === "item" ? [receiverLine.no, receiverLine.title].filter(Boolean).join(" ") : ""} />
+              <>
+                <ResultView result={result} receiverLabel={receiverLine && receiverLine.kind === "item" ? [receiverLine.no, receiverLine.title].filter(Boolean).join(" ") : ""} />
+                {outputActions(result)}
+              </>
             ) : (
               <ul className="boq-reduction__blockers">
                 {blockers.map((text) => (
@@ -640,6 +680,20 @@ function BoqReductionBoard({
             ยังไม่มีผู้มีคุณวุฒิรับรองการถอดหนังสือฉบับนี้
           </p>
         </div>
+
+        {result ? (
+          <>
+            <div className="boq-sheet-intro">
+              <h2>เอกสารแนบท้ายสัญญา (ตัวอย่างก่อนพิมพ์)</h2>
+              <p>
+                ตามสิ่งที่ส่งมาด้วย 2 ของหนังสือ ว 651 กระดาษมีเฉพาะราคาที่ปรับลดและราคาต่อหน่วย
+                คำนวณตามหนังสือ ว 651 โปรดตรวจสอบกับเจ้าหน้าที่พัสดุก่อนนำไปใช้
+              </p>
+              {outputActions(result)}
+            </div>
+            <BoqReductionDocument result={result} project={documentProject} />
+          </>
+        ) : null}
       </div>
     </section>
   );

@@ -405,3 +405,83 @@
   .backup-sheet, .backup-sheet * { visibility: visible; }
   .backup-sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
 }
+
+/* ============================================================================
+   เอกสารแนบท้ายสัญญาของแอปปรับลดราคา BOQ (ว 651) — สิ่งที่ส่งมาด้วย 2
+
+   คัดแนวจาก Backup Sheet ข้างบน: เอกสารไหลต่อเนื่อง ให้เบราว์เซอร์แบ่งหน้าเอง ขอบกระดาษใช้
+   @page แบบตั้งชื่อ ระยะขอบเท่ากับเอกสารแนบสัญญาอื่นของเว็บ (บน 15 ขวา 15 ล่าง 15 ซ้าย 25 มม.)
+   · ตารางหกคอลัมน์กว้างรวม 170 มม. เท่าพื้นที่พิมพ์ · หัวตารางซ้ำทุกหน้า · แถวไม่ถูกตัดกลาง
+   ============================================================================ */
+
+@page boq-sheet {
+  size: A4 portrait;
+  margin: 15mm 15mm 15mm 25mm;
+}
+
+.boq-sheet {
+  page: boq-sheet;
+  box-sizing: border-box;
+  max-width: var(--page-w);
+  margin: 0 auto;
+  padding: var(--page-pad-top) var(--page-pad-right) var(--page-pad-bottom) var(--page-pad-left);
+  background: #fff;
+  color: #000;
+  font-family: "TH Sarabun New", serif;
+  font-size: 16pt;
+  line-height: 1.15;
+}
+
+.boq-sheet h2,
+.boq-sheet p,
+.boq-sheet dt,
+.boq-sheet dd,
+.boq-sheet th,
+.boq-sheet td { font-size: 16pt; margin: 0; color: #000; }
+
+.boq-sheet h2 { font-weight: 700; }
+.boq-sheet__head { text-align: center; margin-bottom: 4mm; }
+
+.boq-sheet__fields { margin: 0 0 4mm; }
+.boq-sheet__field { display: grid; grid-template-columns: 48mm minmax(0, 1fr); gap: 0 3mm; }
+.boq-sheet__field dt { font-weight: 700; }
+.boq-sheet__blank { display: inline-block; width: 80mm; border-bottom: 1px dotted #000; }
+
+.boq-sheet__table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.boq-sheet__table thead { display: table-header-group; }
+.boq-sheet__table tfoot { display: table-footer-group; }
+.boq-sheet__table tr { break-inside: avoid; }
+.boq-sheet__table th,
+.boq-sheet__table td { border: 1px solid #000; padding: .5mm 1.5mm; vertical-align: top; overflow-wrap: anywhere; }
+.boq-sheet__table th { font-weight: 700; text-align: center; vertical-align: middle; }
+.boq-sheet__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boq-sheet__group td, .boq-sheet__subtotal td { font-weight: 700; }
+
+/* แถบบนจอที่บอกว่าเอกสารนี้คืออะไรและปุ่มสั่งพิมพ์ · ไม่ติดไปกับกระดาษ */
+@media screen {
+  .boq-sheet-intro { max-width: 210mm; margin: 32px auto 16px; color: var(--ink); }
+  .boq-sheet-intro h2 { margin: 0 0 6px; }
+  .boq-sheet-intro p { margin: 0 0 4px; color: var(--ink-body); }
+  .boq-sheet { box-shadow: 0 18px 44px rgba(5, 31, 47, .45); margin-bottom: 32px; }
+}
+
+/* จอแคบกว่ากระดาษ — ตัวอย่างบนจอต้องอ่านออกและเลื่อนตารางได้ ส่วนกระดาษจริงยังเป็น A4 */
+@media screen and (max-width: 230mm) {
+  .boq-sheet { padding: 16px 18px; overflow-x: auto; }
+  .boq-sheet__table { min-width: 170mm; }
+  .boq-sheet__field { grid-template-columns: minmax(0, 1fr); }
+  .boq-sheet__blank { width: 100%; }
+}
+
+@media print {
+  body:has(.boq-sheet) .site-nav,
+  body:has(.boq-sheet) .app-shell__context,
+  body:has(.boq-sheet) .app-identity,
+  body:has(.boq-sheet) .assistant-dock,
+  body:has(.boq-sheet) .footer,
+  .boq-reduction__screen,
+  .boq-sheet-intro { display: none !important; }
+
+  .boq-sheet, .boq-sheet * { visibility: visible; }
+  .boq-sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+}
