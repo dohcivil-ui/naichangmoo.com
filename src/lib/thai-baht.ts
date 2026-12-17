@@ -45,17 +45,27 @@ export function parseBaht(raw: string): BahtParseResult {
   return { ok: true, satang: baht * SATANG_FACTOR + satang };
 }
 
-/** Satang back to a plain decimal string with both places, the form a money column prints. */
+/**
+ * Satang back to a plain decimal string with both places, the form a money column prints.
+ *
+ * A negative amount keeps one leading ASCII minus and formats its magnitude. bigint division
+ * truncates toward zero and `%` keeps the sign of the dividend, so formatting the signed value
+ * directly printed -654.15 as "-654.-15" and -0.15 as "0.-15", losing the sign altogether.
+ */
 export function formatSatang(satang: bigint): string {
-  const baht = satang / SATANG_FACTOR;
-  const remainder = (satang % SATANG_FACTOR).toString().padStart(SATANG_SCALE, "0");
-  return `${baht}.${remainder}`;
+  const sign = satang < 0n ? "-" : "";
+  const magnitude = satang < 0n ? -satang : satang;
+  const baht = magnitude / SATANG_FACTOR;
+  const remainder = (magnitude % SATANG_FACTOR).toString().padStart(SATANG_SCALE, "0");
+  return `${sign}${baht}.${remainder}`;
 }
 
-/** Thousand separators on top of the two decimal places. */
+/** Thousand separators on top of the two decimal places, with the sign kept in front. */
 export function formatBaht(satang: bigint): string {
-  const [integerPart = "0", decimalPart = "00"] = formatSatang(satang).split(".");
-  return `${integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${decimalPart}`;
+  const plain = formatSatang(satang);
+  const sign = plain.startsWith("-") ? "-" : "";
+  const [integerPart = "0", decimalPart = "00"] = plain.slice(sign.length).split(".");
+  return `${sign}${integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${decimalPart}`;
 }
 
 /**

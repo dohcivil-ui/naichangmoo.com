@@ -3,6 +3,7 @@ import {
   bahtText,
   floorToThousandBaht,
   formatBaht,
+  formatSatang,
   parseBaht
 } from "@/lib/thai-baht";
 
@@ -97,5 +98,24 @@ describe("parsing a baht amount", () => {
     expect(parseBaht("1.234")).toEqual({ ok: false, reason: "too_many_decimals" });
     expect(parseBaht("12 บาท")).toEqual({ ok: false, reason: "not_a_number" });
     expect(parseBaht("1234567890123456")).toEqual({ ok: false, reason: "too_large" });
+  });
+});
+
+describe("formatting a negative amount", () => {
+  it("keeps one leading minus and formats the magnitude", () => {
+    expect(formatSatang(-65415n)).toBe("-654.15");
+    expect(formatSatang(-15n)).toBe("-0.15");
+    expect(formatSatang(-100n)).toBe("-1.00");
+    expect(formatBaht(-216144n)).toBe("-2,161.44");
+    expect(formatBaht(-100000000n)).toBe("-1,000,000.00");
+    expect(formatBaht(-5n)).toBe("-0.05");
+  });
+
+  it("leaves zero and positive amounts as they were", () => {
+    expect(formatSatang(0n)).toBe("0.00");
+    expect(formatSatang(65415n)).toBe("654.15");
+    expect(formatBaht(0n)).toBe("0.00");
+    expect(formatBaht(216144n)).toBe("2,161.44");
+    expect(formatBaht(100000000n)).toBe("1,000,000.00");
   });
 });
