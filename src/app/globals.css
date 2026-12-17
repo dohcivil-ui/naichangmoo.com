@@ -4263,3 +4263,48 @@ html[data-v4-compact="true"] .v4-header__cta { animation: v4-navpop .4s var(--v4
 .boq-reduction__negotiation { margin-top: 1rem; border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; }
 .boq-reduction__verdict { margin: 1rem 0 0; padding: .7rem .9rem; border-left: 3px solid var(--teal); background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.6; }
 .boq-reduction__verdict--attention { border-left-color: var(--orange); }
+
+/* แอปค่า K (ว 109) — หน้า /apps/escalation-k
+   ใช้คลาสกลางของแผง ฟอร์ม และตารางเป็นหลัก ที่นี่มีเฉพาะแถบขั้นตอน ตารางดัชนี และแผงล็อก สีทุกค่าอ้าง token */
+.escalation-k { padding: clamp(1.5rem, 4vw, 2.5rem) 0 3.5rem; }
+.escalation-k__screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.escalation-k__screen .workspace-callout { border-top: 0; padding-top: 0; }
+.escalation-k__steps { overflow-x: auto; padding-bottom: .2rem; }
+.escalation-k__steps ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.escalation-k__step { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; border: 1px solid var(--line); border-radius: 999px; padding: .45rem .9rem; background: var(--paper); color: var(--ink-body); font-family: inherit; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), background 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.escalation-k__step:hover { border-color: var(--teal); color: var(--ink); transform: translateY(-1px); }
+.escalation-k__step:active { transform: translateY(0); }
+.escalation-k__step:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.escalation-k__step.is-active { border-color: var(--teal); background: var(--teal); color: var(--paper); }
+.escalation-k__step-number { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mist); color: var(--ink); font-size: .68rem; font-weight: 800; }
+.escalation-k__step.is-active .escalation-k__step-number { background: var(--paper); color: var(--teal); }
+.escalation-k__pager { display: flex; justify-content: space-between; gap: 1rem; }
+.escalation-k__month { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .5rem; margin: 0; border: 0; padding: 0; min-width: 0; }
+.escalation-k__month legend { margin-bottom: .35rem; padding: 0; }
+.escalation-k__rule { margin-top: 1.1rem; border-left: 3px solid var(--teal); padding: .2rem 0 .2rem .9rem; }
+.escalation-k__rule h3, .escalation-k__formula h3, .escalation-k__lock h3 { margin: 0 0 .4rem; color: var(--ink); font-size: .95rem; }
+.escalation-k__rule p { margin: .3rem 0 0; }
+.escalation-k__warn, .quote-form .escalation-k__warn { display: block; color: var(--orange-text); font-weight: 600; }
+.escalation-k__source, .escalation-k__hint { display: block; margin-top: .2rem; color: var(--muted); font-size: .7rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.escalation-k__choices { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; border: 0; padding: 0; min-width: 0; }
+.escalation-k__choices legend { margin-bottom: .45rem; padding: 0; color: var(--ink); font-weight: 700; }
+.escalation-k__choices:not(.escalation-k__choices--groups) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.escalation-k__choice { display: flex; align-items: flex-start; gap: .5rem; border: 1px solid var(--line); border-radius: 10px; padding: .55rem .75rem; background: var(--paper); color: var(--ink-body); font-size: .82rem; line-height: 1.45; cursor: pointer; transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out); }
+.escalation-k__choice:hover { border-color: var(--teal); }
+.escalation-k__choice.is-active { border-color: var(--teal); background: var(--teal-wash); color: var(--ink); }
+.escalation-k__choice input { width: auto; margin-top: .2rem; }
+.escalation-k__formula { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.escalation-k__formula p { margin: .45rem 0 0; color: var(--ink-body); font-size: .85rem; line-height: 1.6; }
+.escalation-k__formula-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.escalation-k__formula-text { padding: .6rem .8rem; border-radius: 8px; background: var(--canvas); color: var(--ink) !important; font-family: var(--font-numeric), monospace; font-size: .9rem !important; overflow-x: auto; white-space: nowrap; }
+.escalation-k__check { display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.escalation-k__check input { width: auto; }
+.escalation-k__index-input { min-width: 9ch; }
+.escalation-k__periods .thai-date__input { min-width: 11ch; }
+.escalation-k__manual { display: block; margin-top: .2rem; color: var(--muted); font-size: .66rem; font-weight: 600; }
+.escalation-k__lock { margin-top: 1rem; border-left: 3px solid var(--orange); border-radius: 0 10px 10px 0; padding: .8rem 1rem; background: var(--orange-wash); color: var(--ink-body); line-height: 1.6; }
+.escalation-k__lock p { margin: .4rem 0 0; }
+.escalation-k__group-status { display: grid; gap: .4rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.escalation-k__group-status li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.escalation-k__missing { display: grid; gap: .3rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+@media (prefers-reduced-motion: reduce) { .escalation-k__step:hover { transform: none; } }
