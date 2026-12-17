@@ -1,6 +1,7 @@
 import { AdminCard, AdminEmpty, AdminGrid, AdminStat, AdminStatRow, AdminTable } from "@/components/admin/admin-card";
 import { entitlementStateLabel } from "@/lib/platform-admin-labels";
 import { formatThaiDateTime } from "@/lib/thai-format";
+import { resolvePlatformAdmin } from "@/server/platform-admin";
 import { readPlatformMetrics, readRecentPlatformAudit } from "@/server/platform-admin-metrics";
 import type { RecentAuditEvent } from "@/server/platform-admin-metrics";
 
@@ -10,8 +11,14 @@ import type { RecentAuditEvent } from "@/server/platform-admin-metrics";
  * page that looks authoritative is a figure somebody acts on.
  *
  * Nothing here names a customer's work. ADR 0013: counting projects is a count, opening one is not.
+ *
+ * The guard is repeated here on purpose: Next renders the layout and the page in parallel, so a
+ * layout that returns the refusal screen does not stop this page's data from riding along in the
+ * RSC payload. Found on the live site 2026-12-17 — an anonymous request carried these counts.
  */
 export default async function AdminOverviewPage() {
+  const auth = await resolvePlatformAdmin();
+  if (!auth.ok) return <AdminCard title="ไม่มีสิทธิ์เข้าถึงหน้านี้" tone="warning" />;
   const [metricsResult, recentAudit] = await Promise.all([readPlatformMetrics(), readRecentPlatformAudit()]);
 
   if (!metricsResult.ok) {
@@ -58,7 +65,7 @@ export default async function AdminOverviewPage() {
 
         <AdminCard
           title="บันทึกการเปลี่ยนแปลงล่าสุด"
-          description="เฉพาะเหตุการณ์ระดับแพลตฟอร์ม เหตุการณ์ที่ผูกกับองค์กรใดเป็นงานของลูกค้า จึงถูกกรองออกที่ชั้นข้อมูล ไม่ใช่แค่ไม่แสดง"
+          description="เฉพาะสิ่งที่ผู้ดูแลทำ รวมการแก้สิทธิ์การใช้งานของลูกค้า งานของลูกค้าและการใช้ผู้ช่วยถูกกรองออกที่ชั้นข้อมูล ไม่ใช่แค่ไม่แสดง"
         >
           <AdminTable
             columns={[
