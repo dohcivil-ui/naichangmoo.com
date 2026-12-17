@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { businessOperator, describeTrustRow } from "@/lib/business-identity";
 import { footerNavigationContract } from "@/lib/footer-navigation";
-import { visualAssetUrl } from "@/lib/visual-assets";
 import { readPublishedChannels } from "@/server/platform-channels";
 
 /**
@@ -18,7 +17,10 @@ import { readPublishedChannels } from "@/server/platform-channels";
  *
  * **สี่คอลัมน์ตามผืนรุ่นสี่ (2026-12-17)** ร้านค้า · บัญชี · ติดต่อ · บริษัท — ช่องทางติดต่อย้ายจาก
  * คอลัมน์ตรามาอยู่ใต้ "ติดต่อ" · ชื่อและที่อยู่ผู้ประกอบการกับตรารับรองย้ายมาอยู่ใต้ "บริษัท" ·
- * คอลัมน์ตรายังเหลือโลโก้กับคำโปรย · คอลัมน์ขึ้นเมื่อมีของจริงให้แสดงอย่างน้อยหนึ่งอย่าง
+ * คอลัมน์ขึ้นเมื่อมีของจริงให้แสดงอย่างน้อยหนึ่งอย่าง
+ *
+ * **ไม่มีคอลัมน์ตรา (โลโก้ + คำโปรย) แล้ว** ผืนรุ่นสี่ไม่มี และเจ้าของงานสั่งให้สไตล์ตามผืน 2026-12-17 ·
+ * โลโก้อยู่บนแถบบนของทุกหน้าอยู่แล้ว
  */
 export async function PlatformFooter() {
   const channels = await readPublishedChannels();
@@ -27,15 +29,8 @@ export async function PlatformFooter() {
 
   return (
     <footer className="footer">
-      <div className="container">
+      <div className="footer__inner">
         <div className="footer__grid">
-          <div className="footer__brand">
-            <Image src={visualAssetUrl("brand_wordmark")} alt="นายช่างหมู — CIVIL APPS ASSISTANT" width={180} height={54} className="footer__wordmark" />
-            <p className="footer__tagline">
-              เครื่องมือวิศวกรรมที่เรียบง่าย ตรวจสอบได้ และออกแบบมาเพื่อให้งานเดินหน้า
-            </p>
-          </div>
-
           {footerNavigationContract.map((column) => {
             /* กติกา v0.81.0: ลิงก์โผล่เฉพาะหน้าที่มีจริง คอลัมน์ที่ไม่มีอะไรจริงให้แสดงเลยไม่ขึ้น */
             const links = column.links.filter((link) => link.exists);

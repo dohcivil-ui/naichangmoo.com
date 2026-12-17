@@ -37,8 +37,10 @@ export const visualAssets = {
      วาดจริงกว้าง 338px ในคอลัมน์ 340 ต้นฉบับจึงใหญ่พอสำหรับจอสามเท่าอยู่แล้ว ไม่ต้องขยาย ·
      **ห้ามครอปและห้าม ken-burns** ตัวหนังสือในโปสเตอร์ต้องอ่านออกครบทั้งใบ */
   hermes_poster: { file: "naichangmoo-hermes-poster.webp" },
-  /* หน้าแรกรุ่นสี่ — ภาพหน้าเว็บ Lekza Works ที่ลบปุ่มปลอมออกแล้ว ห้ามใช้ต้นฉบับที่ยังมีปุ่ม */
-  lekza_hero: { file: "naichangmoo-lekza-hero.png" },
+  /* หน้าแรกรุ่นสี่ — ภาพหน้าเว็บ Lekza Works ที่ลบปุ่มปลอมออกแล้ว ห้ามใช้ต้นฉบับที่ยังมีปุ่ม ·
+     ไฟล์ `lekza-hero-v5.png` จากผืนเต็มใบ 1672×941 (16:9) รวมแถบเมนู Lekza ด้านบน (เจ้าของงานสั่ง 2026-12-17)
+     ไฟล์เดิม `naichangmoo-lekza-hero.png` คือภาพเดียวกันที่ตัดแถบบน 96px ทิ้ง · ชื่อไฟล์ใหม่กันแคชภาพเก่า */
+  lekza_hero: { file: "naichangmoo-lekza-hero-v5.png" },
   lekza_mockups: { file: "naichangmoo-lekza-mockups.png" }
 } as const;
 
