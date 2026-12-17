@@ -4243,3 +4243,23 @@ html[data-v4-compact="true"] .v4-header__cta { animation: v4-navpop .4s var(--v4
 /* หน้าเข้าสู่ระบบ /sign-in — กล่องเดียวกับหน้าบัญชี แคบลงให้ปุ่มช่องทางเรียงอ่านง่าย */
 .sign-in-page { max-width: 480px; }
 .sign-in-page__options { display: grid; gap: 10px; }
+
+/* แอปปรับลดราคา BOQ (ว 651) — หน้า /apps/boq-reduction
+   ใช้คลาสกลางของแผง ฟอร์ม และตารางเป็นหลัก ที่นี่มีเฉพาะส่วนที่แอปนี้ต้องมีเพิ่ม สีทุกค่าอ้าง token */
+.boq-reduction { padding: clamp(1.5rem, 4vw, 2.5rem) 0 3.5rem; }
+.boq-reduction__screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.boq-reduction__screen .workspace-callout { border-top: 0; padding-top: 0; }
+.boq-reduction__row--group td, .boq-reduction__row--subgroup td { background: var(--canvas); font-weight: 700; }
+.boq-reduction__row--heading td { font-weight: 700; }
+.boq-reduction__row--subtotal td { border-top: 1px solid var(--line); font-weight: 700; }
+.boq-reduction__receiver, .boq-reduction__receiver td { color: var(--orange-text); }
+.boq-reduction__hint { display: block; margin-top: .2rem; color: var(--muted); font-size: .68rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.boq-reduction__check, .quote-form .boq-reduction__check { display: flex; align-items: center; gap: .5rem; }
+.boq-reduction__check input { width: auto; }
+.boq-reduction__paste { margin-top: 1rem; }
+.boq-reduction__paste summary, .boq-reduction__recalculated summary { cursor: pointer; color: var(--ink); font-weight: 700; }
+.boq-reduction__paste textarea { width: 100%; height: 9rem; margin-top: .6rem; border: 1px solid var(--line); border-radius: 7px; padding: .6rem; background: var(--paper); color: var(--ink); font-family: var(--font-numeric), monospace; font-size: .8rem; }
+.boq-reduction__blockers { display: grid; gap: .4rem; margin: 1rem 0 0; padding-left: 1.1rem; }
+.boq-reduction__negotiation { margin-top: 1rem; border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; }
+.boq-reduction__verdict { margin: 1rem 0 0; padding: .7rem .9rem; border-left: 3px solid var(--teal); background: var(--paper); color: var(--ink); font-weight: 600; line-height: 1.6; }
+.boq-reduction__verdict--attention { border-left-color: var(--orange); }
