@@ -87,3 +87,97 @@ describe("resolvePlatformAdmin fails closed", () => {
     });
   });
 });
+
+/**
+ * ADR 0026. ลำดับการตัดสินการถอนเป็นฟังก์ชันล้วน ข้อที่ต้องถือให้แน่นคือสองคนถอนกันเองพร้อมกัน:
+ * คนที่ได้ล็อกทีหลังเห็นรายชื่อที่ตัวเองถูกถอนไปแล้ว จึงต้องถูกปฏิเสธเพราะไม่ได้เป็นผู้ดูแลแล้ว
+ */
+describe("decideRevocation", () => {
+  it("allows one administrator to revoke another", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a", "b"], actorId: "a", targetUserId: "b" })).toEqual({ ok: true });
+  });
+
+  it("refuses an actor who is no longer an administrator, before anything else", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a"], actorId: "b", targetUserId: "a" })).toEqual({
+      ok: false,
+      reason: "actor_not_an_administrator"
+    });
+  });
+
+  it("refuses a target who holds no grant", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a", "b"], actorId: "a", targetUserId: "c" })).toEqual({
+      ok: false,
+      reason: "not_an_administrator"
+    });
+  });
+
+  it("refuses to remove the last administrator, even when they revoke themselves", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a"], actorId: "a", targetUserId: "a" })).toEqual({
+      ok: false,
+      reason: "last_administrator"
+    });
+  });
+
+  it("refuses self-revocation while others remain", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a", "b"], actorId: "a", targetUserId: "a" })).toEqual({
+      ok: false,
+      reason: "cannot_revoke_self"
+    });
+  });
+
+  it("counts two rows of one person as one administrator", async () => {
+    const { decideRevocation } = await import("@/server/platform-admin");
+    expect(decideRevocation({ activeUserIds: ["a", "a"], actorId: "a", targetUserId: "a" })).toEqual({
+      ok: false,
+      reason: "last_administrator"
+    });
+    expect(decideRevocation({ activeUserIds: ["a", "b", "b"], actorId: "a", targetUserId: "b" })).toEqual({ ok: true });
+  });
+});
+
+describe("normalizeGrantEmail", () => {
+  it("trims and lowercases, matching the break-glass script's lower(email)", async () => {
+    const { normalizeGrantEmail } = await import("@/server/platform-admin");
+    expect(normalizeGrantEmail("  Somchai.K@Example.COM ")).toBe("somchai.k@example.com");
+  });
+
+  it.each(["", "   ", "no-at-sign", `${"a".repeat(250)}@x.co`])("refuses %j", async (raw) => {
+    const { normalizeGrantEmail } = await import("@/server/platform-admin");
+    expect(normalizeGrantEmail(raw)).toBeNull();
+  });
+
+  it("accepts an address of exactly 254 characters", async () => {
+    const { normalizeGrantEmail } = await import("@/server/platform-admin");
+    const email = `${"a".repeat(246)}@x.co.th`;
+    expect(email).toHaveLength(254);
+    expect(normalizeGrantEmail(email)).toBe(email);
+  });
+});
+
+describe("granting and revoking check their input before touching the database", () => {
+  it("refuses a malformed email and a missing reason without opening a connection", async () => {
+    getDb.mockReset();
+    getDb.mockImplementation(() => {
+      throw new Error("must not be called");
+    });
+    const { grantPlatformAdministrator, revokePlatformAdministrator } = await import("@/server/platform-admin");
+    await expect(grantPlatformAdministrator({ email: "nobody", grantedBy: "a", note: "ผู้ช่วย" })).resolves.toEqual({
+      ok: false,
+      reason: "invalid_email"
+    });
+    await expect(grantPlatformAdministrator({ email: "x@y.z", grantedBy: "a", note: " ab " })).resolves.toEqual({
+      ok: false,
+      reason: "reason_required"
+    });
+    await expect(revokePlatformAdministrator({ userId: "b", revokedBy: "a", note: "" })).resolves.toEqual({
+      ok: false,
+      reason: "reason_required"
+    });
+    expect(getDb).not.toHaveBeenCalled();
+  });
+});
