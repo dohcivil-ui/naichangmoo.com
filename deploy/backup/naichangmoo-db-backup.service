@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly pg_dump of the naichangmoo Postgres database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/naichangmoo-db-backup
+Nice=10
+IOSchedulingClass=idle

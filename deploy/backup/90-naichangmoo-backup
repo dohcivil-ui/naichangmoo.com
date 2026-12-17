@@ -1,0 +1,20 @@
+#!/bin/sh
+# แจ้งเตือนสถานะ backup ตอน login SSH (ไม่ต้องใช้บัญชีภายนอก)
+# ติดตั้งที่ /etc/update-motd.d/90-naichangmoo-backup (chmod 755)
+# เตือนเมื่อ: service รอบล่าสุดล้มเหลว หรือไม่มีไฟล์ใหม่เกิน 26 ชั่วโมง (timer ไม่ทำงาน)
+DIR=/var/backups/naichangmoo
+MAX_AGE_HOURS=26
+newest=$(ls -t "$DIR"/naichangmoo_*.dump 2>/dev/null | head -1)
+if systemctl is-failed --quiet naichangmoo-db-backup.service; then
+  echo "!!! BACKUP FAILED: naichangmoo-db-backup รอบล่าสุดล้มเหลว — ดู: journalctl -u naichangmoo-db-backup -n 30"
+fi
+if [ -z "$newest" ]; then
+  echo "!!! BACKUP MISSING: ไม่มีไฟล์ใน $DIR"
+  exit 0
+fi
+age_h=$(( ($(date +%s) - $(stat -c %Y "$newest")) / 3600 ))
+if [ "$age_h" -ge "$MAX_AGE_HOURS" ]; then
+  echo "!!! BACKUP STALE: ไฟล์ล่าสุดอายุ ${age_h} ชม. ($(basename "$newest"))"
+else
+  echo "naichangmoo backup: ล่าสุด $(basename "$newest") (${age_h} ชม.ก่อน)"
+fi

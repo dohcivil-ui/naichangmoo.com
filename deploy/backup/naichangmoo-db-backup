@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# สำรองฐานข้อมูล naichangmoo ทุกคืน (เรียกโดย naichangmoo-db-backup.timer)
+# ต้นฉบับอยู่ในเรพอที่ deploy/backup/ · ติดตั้งที่ /usr/local/sbin/naichangmoo-db-backup (chmod 700)
+# พร้อม .service/.timer ที่ /etc/systemd/system/ แล้ว systemctl enable --now naichangmoo-db-backup.timer
+# - pg_dump แบบ custom format (-Fc) ซึ่งบีบอัดในตัว และกู้คืนแบบเลือกตารางได้
+# - ไม่ใช้รหัสผ่าน: รันใน container ฐานข้อมูลผ่าน socket ภายใน
+# - เขียนลงไฟล์ชั่วคราว ตรวจด้วย pg_restore --list ก่อน แล้วค่อยเปลี่ยนชื่อ ไฟล์ครึ่งๆ กลางๆ จึงไม่ค้าง
+# - เก็บย้อนหลัง RETENTION_DAYS วัน ทั้งในเครื่องและบน Google Drive
+# - สำเนานอกเครื่อง: rclone remote "gdrive-crypt:" (rclone crypt ทับ Google Drive โฟลเดอร์ naichangmoo-db-backups)
+#   กุญแจถอดรหัสอยู่ใน /root/naichangmoo-offsite-crypt-keys.txt และต้องมีสำเนานอก VPS
+set -euo pipefail
+
+COMPOSE_DIR=/opt/naichangmoo
+BACKUP_DIR=/var/backups/naichangmoo
+RETENTION_DAYS=14
+OFFSITE_REMOTE=gdrive-crypt:
+export RCLONE_CONFIG=/root/.config/rclone/rclone.conf
+
+umask 077
+cd "$COMPOSE_DIR"
+stamp=$(TZ=Asia/Bangkok date +%Y-%m-%d_%H%M%S)
+final="$BACKUP_DIR/naichangmoo_${stamp}.dump"
+tmp="$final.partial"
+trap 'rm -f "$tmp"' EXIT
+
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -Z 6' > "$tmp"
+
+# ไฟล์ต้องอ่านได้และมีตารางอยู่จริง ไม่งั้นถือว่าล้มเหลว
+tables=$(docker compose exec -T db pg_restore --list < "$tmp" | grep -c ' TABLE DATA ' || true)
+if [ "$tables" -lt 1 ]; then
+  echo "backup verification failed: no TABLE DATA entries" >&2
+  exit 1
+fi
+
+mv "$tmp" "$final"
+sha256sum "$final" | sed "s#$BACKUP_DIR/##" > "$final.sha256"
+echo "backup ok: $(basename "$final") $(du -h "$final" | cut -f1) tables=$tables"
+
+# ลบไฟล์ที่เก่ากว่า RETENTION_DAYS วัน
+find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'naichangmoo_*.dump' -o -name 'naichangmoo_*.dump.sha256' \) \
+  -mmin +$((RETENTION_DAYS * 24 * 60)) -print -delete
+
+# ---- สำเนานอกเครื่อง (Google Drive, เข้ารหัส)
+# ยังไม่ได้ล็อกอิน Google (token ว่าง) = ข้ามแบบไม่ล้มเหลว · ล็อกอินแล้วล้มเหลวเมื่อไหร่ service จะ failed และขึ้นเตือนตอน login SSH
+if ! awk '/^\[gdrive\]/{s=1;next} /^\[/{s=0} s && /^token = ./{f=1} END{exit !f}' "$RCLONE_CONFIG" 2>/dev/null; then
+  echo "offsite: skipped (Google Drive not authorized yet)"
+  exit 0
+fi
+# copy ทั้งโฟลเดอร์: ไฟล์ที่มีแล้วถูกข้าม คืนไหนอัปโหลดพลาด คืนถัดไปจะตามส่งให้เอง
+rclone copy "$BACKUP_DIR" "$OFFSITE_REMOTE" --include 'naichangmoo_*' --max-age "${RETENTION_DAYS}d"
+# ตรวจว่าไฟล์บน Drive ถอดรหัสแล้วตรงกับไฟล์ในเครื่อง (เทียบ checksum โดยไม่ต้องดาวน์โหลดทั้งไฟล์)
+rclone cryptcheck "$BACKUP_DIR" "$OFFSITE_REMOTE" --one-way --include 'naichangmoo_*' --max-age "${RETENTION_DAYS}d"
+# ลบสำเนาบน Drive ที่เก่ากว่า RETENTION_DAYS วัน (ลบถาวร ไม่ไปกองในถังขยะของ Drive)
+rclone delete "$OFFSITE_REMOTE" --include 'naichangmoo_*' --min-age "${RETENTION_DAYS}d" --drive-use-trash=false -v
+echo "offsite ok: $(rclone lsf "$OFFSITE_REMOTE" --include 'naichangmoo_*.dump' | wc -l) dumps on Google Drive"

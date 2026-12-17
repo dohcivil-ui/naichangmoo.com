@@ -49,3 +49,8 @@ docs/SLA-License-Apple.pdf
 
 # drizzle/ is NOT excluded. `drizzle-kit migrate` needs both the .sql files and
 # drizzle/meta/_journal.json to know which migrations have already run.
+
+# Owner's working images (never committed, see CLAUDE.md) and the external design
+# drop listed in .gitignore. Neither is read by the build.
+image/
+redesign/

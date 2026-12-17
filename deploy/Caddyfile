@@ -1,0 +1,10 @@
+# โดเมนจริง — Caddy ขอใบรับรอง Let's Encrypt ให้ทั้งสองชื่อ และ redirect HTTP -> HTTPS เอง
+# ฉบับทดสอบผ่าน IP (:80) เก็บไว้ที่ deploy/Caddyfile.bak
+www.naichangmoo.com {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+naichangmoo.com {
+	redir https://www.naichangmoo.com{uri} permanent
+}
