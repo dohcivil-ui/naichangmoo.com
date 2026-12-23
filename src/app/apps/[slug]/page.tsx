@@ -27,7 +27,7 @@ export default async function AppBoundaryPage({ params }: { params: Promise<{ sl
             <div className="eyebrow">{app.eyebrow}</div>
             <h1>{app.name}</h1>
             <p>{app.description}</p>
-            <p className="hero__note">ต้องเข้าสู่ระบบด้วยบัญชีนายช่างหมูก่อน ระบบจะตรวจสอบสิทธิ์การใช้งาน {app.name} บนฝั่งเซิร์ฟเวอร์หลังยืนยันตัวตน</p>
+            <p className="hero__note">ต้องเข้าสู่ระบบด้วยบัญชีนายช่างหมูก่อนเปิด {app.name}</p>
             <div className="hero__actions"><SignInButton /><Button tone="primary" href={landingActionContract.allAppsHref}>{landingActionContract.allAppsLabel}</Button></div>
           </div>
         </section>
