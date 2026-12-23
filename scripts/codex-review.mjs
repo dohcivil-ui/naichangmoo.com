@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -64,7 +64,16 @@ function resolveCodex() {
     }
   };
   const isFile = (file) => statSync(file).isFile();
-  const isExecutable = (file) => process.platform === "win32" || (statSync(file).mode & 0o111) !== 0;
+  // ถามระบบว่าผู้ใช้คนนี้รันได้ไหม ไม่ใช่ดูบิตของใครก็ได้ ไฟล์ 0744 ของคนอื่นจะได้ไม่ถูกเลือกแล้วล้มด้วย EACCES
+  const isExecutable = (file) => {
+    if (process.platform === "win32") return true;
+    try {
+      accessSync(file, constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   const dirs = (process.env.PATH ?? "")
     .split(path.delimiter)
