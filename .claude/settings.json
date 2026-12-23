@@ -1,7 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(codex review:*)"
+      "Bash(node scripts/codex-review.mjs:*)"
+    ],
+    "ask": [
+      "Edit(**/codex-review.mjs*)",
+      "Edit(**/codex-review.mjs*/**)"
     ]
   }
 }
